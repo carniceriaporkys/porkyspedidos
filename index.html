@@ -562,6 +562,193 @@
       from { opacity: 0; transform: scale(0.82) translateY(15px); }
       to { opacity: 1; transform: scale(1) translateY(0); }
     }
+  
+    /* Sistema de Niveles / Insignias de Fidelidad (estilo Cashea) */
+    .loyalty-card {
+      background: linear-gradient(135deg, #ffffff 0%, #fff9fb 60%, #fff6e0 100%);
+      border: 2px solid #ffeaa7;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 6px 18px rgba(255, 71, 87, 0.12);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .loyalty-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .loyalty-badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.12);
+    }
+
+    .tier-bronce {
+      background: linear-gradient(135deg, #cd7f32, #a0522d);
+      color: #ffffff;
+    }
+
+    .tier-plata {
+      background: linear-gradient(135deg, #bdc3c7, #7f8c8d);
+      color: #ffffff;
+    }
+
+    .tier-oro {
+      background: linear-gradient(135deg, #f1c40f, #f39c12);
+      color: #2f3542;
+    }
+
+    .tier-platino {
+      background: linear-gradient(135deg, #74b9ff, #0984e3);
+      color: #ffffff;
+    }
+
+    .tier-diamante {
+      background: linear-gradient(135deg, #00cec9, #6c5ce7);
+      color: #ffffff;
+    }
+
+    .tier-vip {
+      background: linear-gradient(135deg, #2f3542, #ff4757);
+      color: #ffeaa7;
+      border: 1.5px solid #ffeaa7;
+    }
+
+    .loyalty-orders-count {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--text-dark);
+      background: #ffffff;
+      border: 1px solid #ffd6de;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .loyalty-progress-wrapper {
+      margin: 8px 0 6px;
+    }
+
+    .loyalty-progress-track {
+      width: 100%;
+      height: 14px;
+      background: #eceff4;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #dfe4ea;
+      position: relative;
+    }
+
+    .loyalty-progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      background: linear-gradient(90deg, #ff6b81, #ff4757, #ffa502);
+      box-shadow: inset 0 1px 2px rgba(255,255,255,0.45);
+    }
+
+    .loyalty-steps-dots {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      padding: 0 2px;
+    }
+
+    .loyalty-step-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font-size: 0.68rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f1f2f6;
+      color: #747d8c;
+      border: 1.5px solid #dfe4ea;
+    }
+
+    .loyalty-step-dot.completed {
+      background: #2ed573;
+      color: #ffffff;
+      border-color: #26af61;
+    }
+
+    .loyalty-step-dot.next-target {
+      background: #ffeaa7;
+      color: #2f3542;
+      border-color: #ffa502;
+    }
+
+    .loyalty-milestones-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #f3d1d8;
+    }
+
+    .loyalty-mini-tier {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #f1f2f6;
+      color: #747d8c;
+      border: 1px solid #e2e6ec;
+    }
+
+    .loyalty-mini-tier.unlocked {
+      background: #fff8e7;
+      color: #2f3542;
+      border-color: #ffa502;
+    }
+
+    .loyalty-mini-tier.current {
+      background: var(--pink-accent);
+      color: #ffffff;
+      border-color: var(--pink-accent);
+    }
+
+    .loyalty-vip-message-box {
+      margin-top: 10px;
+      background: #ffffff;
+      border-left: 4px solid var(--pink-accent);
+      border-top: 1px solid #ffd6de;
+      border-right: 1px solid #ffd6de;
+      border-bottom: 1px solid #ffd6de;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.83rem;
+      color: var(--text-dark);
+      line-height: 1.35;
+      white-space: pre-line;
+    }
+
+    .admin-tier-badge-sm {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
   </style>
 </head>
 <body>
@@ -828,6 +1015,27 @@
       <div id="store-open-catalog-view">
         <h2>Catálogo de Productos</h2>
 
+                <div id="client-loyalty-card" class="loyalty-card">
+          <div class="loyalty-top-row">
+            <span id="client-loyalty-badge" class="loyalty-badge-pill tier-bronce">🥉 Nivel Bronce</span>
+            <span id="client-loyalty-count" class="loyalty-orders-count">0 pedidos entregados</span>
+          </div>
+          <p id="client-loyalty-goal-text" style="font-size:0.82rem; font-weight:700; color:var(--text-dark); margin-bottom:4px;">
+            ¡Completa 7 pedidos entregados para subir a Nivel Plata!
+          </p>
+          <div class="loyalty-progress-wrapper">
+            <div class="loyalty-progress-track">
+              <div id="client-loyalty-progress-bar" class="loyalty-progress-fill" style="width: 0%;"></div>
+            </div>
+            <div id="client-loyalty-dots" class="loyalty-steps-dots"></div>
+          </div>
+          <div id="client-loyalty-tiers-strip" class="loyalty-milestones-strip"></div>
+          <div id="client-loyalty-custom-msg" class="loyalty-vip-message-box hidden">
+            <strong id="client-loyalty-msg-title" style="display:block; color:var(--pink-accent); margin-bottom:2px;">🎁 Beneficio Exclusivo de tu Nivel:</strong>
+            <span id="client-loyalty-msg-text"></span>
+          </div>
+        </div>
+
         <div id="daily-offers-banner" class="offers-showcase hidden">
           <div class="offer-pig-box" aria-hidden="true">
             <svg viewBox="0 0 80 80" width="60" height="60" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -1030,8 +1238,45 @@
         </div>
       </div>
 
+            <div class="card-box" style="padding: 8px; background: #fff9fb; border: 1.5px solid #ffd6de; border-radius: 8px; margin-bottom: 10px;">
+        <button type="button" class="collapsible-btn" onclick="toggleBox('box-loyalty-messages')" style="width:100%; text-align:left; background:none; border:none; font-weight:bold; cursor:pointer; display:flex; justify-content:space-between; align-items:center;">
+          <span>🏅 Insignias y Mensajes por Nivel (Cada 7 Pedidos)</span>
+          <span>▼</span>
+        </button>
+        <div id="box-loyalty-messages" class="collapsible-content hidden" style="margin-top: 8px;">
+          <p style="font-size:0.79rem; color:var(--text-muted); margin-bottom:8px; line-height:1.35;">
+            Cada <strong>7 pedidos entregados</strong> el cliente sube de nivel automáticamente: <strong>Bronce (0-6)</strong>, <strong>Plata (7-13)</strong>, <strong>Oro (14-20)</strong>, <strong>Platino (21-27)</strong>, <strong>Diamante (28-34)</strong> y <strong>VIP (35+)</strong>. Personaliza el mensaje o beneficio que verá cada grupo:
+          </p>
+          <div class="form-group" style="margin-bottom:6px;">
+            <label for="tier-msg-bronce">🥉 Mensaje Nivel Bronce (0 a 6 pedidos):</label>
+            <textarea id="tier-msg-bronce" rows="2" placeholder="Ej: ¡Bienvenido a Porkys C.A! Completa 7 pedidos entregados para desbloquear tu insignia Plata y sorpresas."></textarea>
+          </div>
+          <div class="form-group" style="margin-bottom:6px;">
+            <label for="tier-msg-plata">🥈 Mensaje Nivel Plata (7 a 13 pedidos):</label>
+            <textarea id="tier-msg-plata" rows="2" placeholder="Ej: ¡Felicidades Cliente Plata! Gracias por tu preferencia constante en Altagracia de Orituco."></textarea>
+          </div>
+          <div class="form-group" style="margin-bottom:6px;">
+            <label for="tier-msg-oro">🥇 Mensaje Nivel Oro (14 a 20 pedidos):</label>
+            <textarea id="tier-msg-oro" rows="2" placeholder="Ej: ¡Eres Cliente Oro! Tienes atención prioritaria y acceso a combos especiales del día."></textarea>
+          </div>
+          <div class="form-group" style="margin-bottom:6px;">
+            <label for="tier-msg-platino">💠 Mensaje Nivel Platino (21 a 27 pedidos):</label>
+            <textarea id="tier-msg-platino" rows="2" placeholder="Ej: ¡Nivel Platino desbloqueado! Consulta por el chat tu obsequio especial en cortes frescos."></textarea>
+          </div>
+          <div class="form-group" style="margin-bottom:6px;">
+            <label for="tier-msg-diamante">💎 Mensaje Nivel Diamante (28 a 34 pedidos):</label>
+            <textarea id="tier-msg-diamante" rows="2" placeholder="Ej: ¡Cliente Diamante! Eres parte de nuestra familia élite en Porkys C.A."></textarea>
+          </div>
+          <div class="form-group" style="margin-bottom:8px;">
+            <label for="tier-msg-vip">👑 Mensaje Nivel VIP (35+ pedidos entregados):</label>
+            <textarea id="tier-msg-vip" rows="2" placeholder="Ej: ¡Máximo rango VIP! Disfruta de atención preferencial, promociones exclusivas y beneficios especiales."></textarea>
+          </div>
+          <button type="button" class="btn btn-primary" style="margin-top:0;" onclick="saveTierMessages()">💾 Guardar Mensajes por Nivel</button>
+        </div>
+      </div>
+
       <div class="card-box" style="padding: 8px; background: #fff; border: 1px solid #ddd; border-radius: 8px; margin-bottom: 10px;">
-        <button type="button" class="collapsible-btn" onclick="toggleBox('box-daily-offers')" style="width:100%; text-align:left; background:none; border:none; font-weight:bold; cursor:pointer; display:flex; justify-content:space-between;"><span>🔥 Ofertas del Día (Banner Cliente)</span> <span>▼</span></button>
+        <button type="button" class="collapsible-btn" onclick="toggleBox('box-daily-offers')"  style="width:100%; text-align:left; background:none; border:none; font-weight:bold; cursor:pointer; display:flex; justify-content:space-between;"><span>🔥 Ofertas del Día (Banner Cliente)</span> <span>▼</span></button>
         <div id="box-daily-offers" class="collapsible-content hidden" style="margin-top: 8px;">
           <div class="form-group" style="margin-bottom: 6px;">
             <label for="admin-offers-input">Escribe las ofertas del día para tus clientes:</label>
@@ -1061,7 +1306,16 @@
         </button>
         <div id="box-clients" class="collapsible-content" style="margin-top: 8px;">
           <div style="display:flex; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
-            <input type="text" id="admin-client-search" placeholder="Buscar por nombre, apellido, cédula o teléfono..." oninput="renderAdminClientsList()" style="flex:1; min-width:160px; padding:6px 10px; border:1.5px solid #eccc68; border-radius:8px; font-size:0.84rem; outline:none;">
+            <input type="text" id="admin-client-search" placeholder="Buscar por nombre, apellido, cédula o teléfono..." oninput="renderAdminClientsList()" style="flex:1; min-width:150px; padding:6px 10px; border:1.5px solid #eccc68; border-radius:8px; font-size:0.84rem; outline:none;">
+            <select id="admin-client-tier-filter" onchange="renderAdminClientsList()" style="padding:6px 8px; border:1.5px solid #eccc68; border-radius:8px; font-size:0.8rem; background:#fff; font-weight:700;">
+              <option value="">🏅 Todos los niveles</option>
+              <option value="bronce">🥉 Bronce</option>
+              <option value="plata">🥈 Plata</option>
+              <option value="oro">🥇 Oro</option>
+              <option value="platino">💠 Platino</option>
+              <option value="diamante">💎 Diamante</option>
+              <option value="vip">👑 VIP</option>
+            </select>
             <button type="button" id="btn-filter-recent-clients" class="btn btn-sm btn-back" style="margin-top:0;" onclick="toggleRecentClientsFilter()">📅 Recientes</button>
             <button type="button" class="btn btn-sm btn-back" style="margin-top:0;" onclick="clearClientSearch()" title="Limpiar búsqueda">✖</button>
           </div>
@@ -1450,6 +1704,198 @@
     var onlyRecentClientsFilter = false;
     var legacyClientFallbackIndex = 0;
 
+    var LOYALTY_STEP = 7;
+    var LOYALTY_TIERS = [
+      { key: 'bronce', label: 'Nivel Bronce', shortLabel: 'Bronce', icon: '🥉', minOrders: 0, cssClass: 'tier-bronce' },
+      { key: 'plata', label: 'Nivel Plata', shortLabel: 'Plata', icon: '🥈', minOrders: 7, cssClass: 'tier-plata' },
+      { key: 'oro', label: 'Nivel Oro', shortLabel: 'Oro', icon: '🥇', minOrders: 14, cssClass: 'tier-oro' },
+      { key: 'platino', label: 'Nivel Platino', shortLabel: 'Platino', icon: '💠', minOrders: 21, cssClass: 'tier-platino' },
+      { key: 'diamante', label: 'Nivel Diamante', shortLabel: 'Diamante', icon: '💎', minOrders: 28, cssClass: 'tier-diamante' },
+      { key: 'vip', label: 'Nivel VIP', shortLabel: 'VIP', icon: '👑', minOrders: 35, cssClass: 'tier-vip' }
+    ];
+
+    var tierCustomMessages = {
+      bronce: '¡Bienvenido a Porkys C.A! Cada 7 pedidos entregados subes de nivel y desbloqueas nuevas insignias.',
+      plata: '¡Felicidades Cliente Plata! Gracias por confiar en Porkys C.A para tus compras.',
+      oro: '¡Eres Cliente Oro! Tienes atención prioritaria en tus pedidos a domicilio.',
+      platino: '¡Nivel Platino alcanzado! Consulta por el chat tus beneficios especiales.',
+      diamante: '¡Cliente Diamante! Gracias por ser uno de nuestros clientes más fieles.',
+      vip: '¡Máximo Nivel VIP! Disfruta de trato preferencial y promociones exclusivas en Porkys C.A.'
+    };
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getClientDeliveredCount(cedula) {
+      if (!cedula) return 0;
+      var cleanCed = cedula.trim().toUpperCase();
+      var clientObj = registeredClients[cleanCed];
+      var persistedCount = (clientObj && typeof clientObj.deliveredOrdersCount === 'number' && !isNaN(clientObj.deliveredOrdersCount))
+        ? Math.max(0, Math.floor(clientObj.deliveredOrdersCount))
+        : 0;
+
+      // Also count delivered orders currently present in allOrdersList not yet reflected, using higher value safely
+      var activeDeliveredInOrders = 0;
+      for (var i = 0; i < allOrdersList.length; i++) {
+        var ord = allOrdersList[i];
+        if (ord && ord.status === 'delivered' && ord.client && ord.client.cedula &&
+            ord.client.cedula.trim().toUpperCase() === cleanCed) {
+          activeDeliveredInOrders++;
+        }
+      }
+      return Math.max(persistedCount, activeDeliveredInOrders);
+    }
+
+    function getLoyaltyProgressInfo(deliveredCount) {
+      var count = Math.max(0, parseInt(deliveredCount, 10) || 0);
+      var tierIndex = Math.min(LOYALTY_TIERS.length - 1, Math.floor(count / LOYALTY_STEP));
+      var currentTier = LOYALTY_TIERS[tierIndex];
+      var nextTier = (tierIndex < LOYALTY_TIERS.length - 1) ? LOYALTY_TIERS[tierIndex + 1] : null;
+
+      var stepProgress = count % LOYALTY_STEP;
+      var remainingToNext = nextTier ? (LOYALTY_STEP - stepProgress) : 0;
+      var progressPercent = nextTier ? Math.round((stepProgress / LOYALTY_STEP) * 100) : 100;
+
+      return {
+        deliveredCount: count,
+        tierIndex: tierIndex,
+        currentTier: currentTier,
+        nextTier: nextTier,
+        stepProgress: nextTier ? stepProgress : LOYALTY_STEP,
+        remainingToNext: remainingToNext,
+        progressPercent: progressPercent
+      };
+    }
+
+    function renderClientLoyaltyCard() {
+      var card = document.getElementById('client-loyalty-card');
+      if (!card || !activeUser || !activeUser.cedula) return;
+
+      var deliveredCount = getClientDeliveredCount(activeUser.cedula);
+      var info = getLoyaltyProgressInfo(deliveredCount);
+
+      var badgeEl = document.getElementById('client-loyalty-badge');
+      var countEl = document.getElementById('client-loyalty-count');
+      var goalEl = document.getElementById('client-loyalty-goal-text');
+      var barEl = document.getElementById('client-loyalty-progress-bar');
+      var dotsEl = document.getElementById('client-loyalty-dots');
+      var stripEl = document.getElementById('client-loyalty-tiers-strip');
+      var msgBoxEl = document.getElementById('client-loyalty-custom-msg');
+      var msgTitleEl = document.getElementById('client-loyalty-msg-title');
+      var msgTextEl = document.getElementById('client-loyalty-msg-text');
+
+      if (badgeEl) {
+        badgeEl.className = 'loyalty-badge-pill ' + info.currentTier.cssClass;
+        badgeEl.textContent = info.currentTier.icon + ' ' + info.currentTier.label;
+      }
+
+      if (countEl) {
+        countEl.textContent = deliveredCount + (deliveredCount === 1 ? ' pedido entregado' : ' pedidos entregados');
+      }
+
+      if (goalEl) {
+        if (info.nextTier) {
+          goalEl.innerHTML = 'Progreso: <strong>' + info.stepProgress + '/7</strong> • Te faltan <strong>' + info.remainingToNext + '</strong> ' +
+            (info.remainingToNext === 1 ? 'pedido entregado' : 'pedidos entregados') +
+            ' para <strong>' + info.nextTier.icon + ' ' + info.nextTier.label + '</strong>';
+        } else {
+          goalEl.innerHTML = '👑 <strong>¡Felicidades! Has alcanzado el nivel máximo VIP de Porkys C.A</strong>';
+        }
+      }
+
+      if (barEl) {
+        barEl.style.width = info.progressPercent + '%';
+      }
+
+      if (dotsEl) {
+        var dotsHtml = '';
+        for (var s = 1; s <= LOYALTY_STEP; s++) {
+          var isDone = s <= info.stepProgress;
+          var isNext = info.nextTier && (s === info.stepProgress + 1);
+          var cls = isDone ? 'completed' : (isNext ? 'next-target' : '');
+          var label = isDone ? '✓' : s;
+          dotsHtml += '<span class="loyalty-step-dot ' + cls + '">' + label + '</span>';
+        }
+        dotsEl.innerHTML = dotsHtml;
+      }
+
+      if (stripEl) {
+        var stripHtml = '';
+        for (var t = 0; t < LOYALTY_TIERS.length; t++) {
+          var tier = LOYALTY_TIERS[t];
+          var tierCls = 'loyalty-mini-tier';
+          if (t === info.tierIndex) tierCls += ' current';
+          else if (t < info.tierIndex) tierCls += ' unlocked';
+          stripHtml += '<span class="' + tierCls + '">' + tier.icon + ' ' + tier.shortLabel + ' (' + tier.minOrders + '+)</span>';
+        }
+        stripEl.innerHTML = stripHtml;
+      }
+
+      if (msgBoxEl && msgTextEl && msgTitleEl) {
+        var customMsg = (tierCustomMessages && tierCustomMessages[info.currentTier.key]) ? tierCustomMessages[info.currentTier.key].trim() : '';
+        if (customMsg) {
+          msgTitleEl.textContent = info.currentTier.icon + ' Mensaje para clientes ' + info.currentTier.shortLabel + ':';
+          msgTextEl.textContent = customMsg;
+          msgBoxEl.classList.remove('hidden');
+        } else {
+          msgBoxEl.classList.add('hidden');
+        }
+      }
+    }
+
+    function updateTierMessagesAdminUI() {
+      for (var i = 0; i < LOYALTY_TIERS.length; i++) {
+        var key = LOYALTY_TIERS[i].key;
+        var el = document.getElementById('tier-msg-' + key);
+        if (el && document.activeElement !== el) {
+          el.value = tierCustomMessages[key] || '';
+        }
+      }
+      renderClientLoyaltyCard();
+    }
+
+    function saveTierMessages() {
+      for (var i = 0; i < LOYALTY_TIERS.length; i++) {
+        var key = LOYALTY_TIERS[i].key;
+        var el = document.getElementById('tier-msg-' + key);
+        if (el) {
+          tierCustomMessages[key] = el.value.trim();
+        }
+      }
+      saveConfigToFirebase();
+      renderClientLoyaltyCard();
+      showAlert('¡Mensajes personalizados por nivel guardados en vivo!', 'success');
+    }
+
+    function incrementClientDeliveredCount(cedula) {
+      if (!cedula) return;
+      var cleanCed = cedula.trim().toUpperCase();
+      var currentTotal = getClientDeliveredCount(cleanCed);
+      var newTotal = currentTotal + 1;
+
+      if (registeredClients[cleanCed]) {
+        registeredClients[cleanCed].deliveredOrdersCount = newTotal;
+      }
+      if (activeUser && activeUser.cedula && activeUser.cedula.trim().toUpperCase() === cleanCed) {
+        activeUser.deliveredOrdersCount = newTotal;
+      }
+
+      renderClientLoyaltyCard();
+      renderAdminClientsList();
+
+      if (window.db && window.firebaseCollections && registeredClients[cleanCed]) {
+        var db = window.db, fc = window.firebaseCollections;
+        fc.setDoc(fc.doc(db, 'clients', cleanCed), { deliveredOrdersCount: newTotal }, { merge: true }).catch(function(){});
+      }
+    }
+
     var preOrderChatsMap = {};
     var prevPreChatCounts = {};
     var prevOrderChatCounts = {};
@@ -1606,7 +2052,7 @@
         var item = messagesList[m];
         var cls = item.sender === 'admin' ? 'admin' : 'client';
         var lbl = getChatMessageAuthorLabel(item, defaultClientName);
-        itemsHtml += '<div class="chat-bubble ' + cls + '"><strong>' + lbl + '</strong>' + item.text + ' <span style="font-size:0.65rem; opacity:0.7; display:block; text-align:right;">' + (item.time || '') + '</span></div>';
+        itemsHtml += '<div class="chat-bubble ' + cls + '"><strong>' + escapeHtml(lbl) + '</strong>' + escapeHtml(item.text) + ' <span style="font-size:0.65rem; opacity:0.7; display:block; text-align:right;">' + escapeHtml(item.time || '') + '</span></div>';
       }
       return itemsHtml;
     }
@@ -2352,6 +2798,7 @@
         updateStoreReceiverBanksDisplay();
         updateDailyOffersUI();
         updateCasheaUI();
+        renderClientLoyaltyCard();
         showOrderStatusUI();
       }
     }
@@ -2415,9 +2862,17 @@
           dailyOffersText = (typeof data.dailyOffers === 'string') ? data.dailyOffers : '';
           if (typeof data.casheaEnabled === 'boolean') casheaEnabled = data.casheaEnabled;
           if (typeof data.casheaInfo === 'string') casheaInfoText = data.casheaInfo;
+          if (data.tierMessages && typeof data.tierMessages === 'object') {
+            for (var tmKey in data.tierMessages) {
+              if (Object.prototype.hasOwnProperty.call(data.tierMessages, tmKey)) {
+                tierCustomMessages[tmKey] = data.tierMessages[tmKey];
+              }
+            }
+          }
 
           updateDailyOffersUI();
           updateCasheaUI();
+          updateTierMessagesAdminUI();
           updateStoreReceiverBanksDisplay();
           if (typeof renderAdminStoreBanksList === 'function') renderAdminStoreBanksList();
         }
@@ -2501,39 +2956,12 @@
         if (typeof renderAdminClientsList === 'function') renderAdminClientsList();
         renderAdminPreChats();
         renderAdminOrders();
+        renderClientLoyaltyCard();
         restoreSavedSession();
       });
     }
 
-    setInterval(function() {
-      var activeElementId = document.activeElement ? document.activeElement.id : '';
-      var isUserTypingInChat = activeElementId && (
-        activeElementId.startsWith('admin-chat-input-') ||
-        activeElementId.startsWith('client-chat-input-') ||
-        activeElementId.startsWith('pre-chat-admin-input-') ||
-        activeElementId === 'pre-chat-client-input'
-      );
-      if (isUserTypingInChat) return;
-
-      if (window.db && window.firebaseCollections) {
-        var fc = window.firebaseCollections, db = window.db;
-
-        fc.getDocs(fc.collection(db, 'orders')).then(function(snapshot) {
-          var fetchedOrders = [];
-          snapshot.forEach(function(docSnap) {
-            var ord = docSnap.data();
-            ord.firestoreId = docSnap.id;
-            fetchedOrders.push(ord);
-          });
-          allOrdersList = fetchedOrders;
-          notifyIncomingOrdersIfNeeded(allOrdersList);
-          notifyIncomingOrderChatsIfNeeded(allOrdersList);
-          if (typeof showOrderStatusUI === 'function') showOrderStatusUI();
-          if (typeof renderClientHistory === 'function') renderClientHistory();
-          if (typeof renderAdminOrders === 'function') renderAdminOrders();
-        }).catch(function(e){});
-      }
-    }, 3000);
+    // Sincronización en tiempo real gestionada por onSnapshot y eventos focus/visibilitychange
 
     function syncAllLiveData() {
       var activeElementId = document.activeElement ? document.activeElement.id : '';
@@ -2604,8 +3032,16 @@
             if (typeof data.dailyOffers === 'string') dailyOffersText = data.dailyOffers;
             if (typeof data.casheaEnabled === 'boolean') casheaEnabled = data.casheaEnabled;
             if (typeof data.casheaInfo === 'string') casheaInfoText = data.casheaInfo;
+            if (data.tierMessages && typeof data.tierMessages === 'object') {
+              for (var tmK in data.tierMessages) {
+                if (Object.prototype.hasOwnProperty.call(data.tierMessages, tmK)) {
+                  tierCustomMessages[tmK] = data.tierMessages[tmK];
+                }
+              }
+            }
             if (typeof updateDailyOffersUI === 'function') updateDailyOffersUI();
             if (typeof updateCasheaUI === 'function') updateCasheaUI();
+            if (typeof updateTierMessagesAdminUI === 'function') updateTierMessagesAdminUI();
           }
         });
       }).catch(function(e){});
@@ -2631,7 +3067,8 @@
         soundType: notificationSoundType,
         dailyOffers: dailyOffersText,
         casheaEnabled: casheaEnabled,
-        casheaInfo: casheaInfoText
+        casheaInfo: casheaInfoText,
+        tierMessages: tierCustomMessages
       }, { merge: true });
     }
     function saveCatalogToFirebase() { var db = window.db, fc = window.firebaseCollections; fc.setDoc(fc.doc(db, 'config', 'catalog'), { products: catalogProducts }, { merge: true }); }
@@ -2662,6 +3099,7 @@
         updateStoreReceiverBanksDisplay();
         updateDailyOffersUI();
         updateCasheaUI();
+        renderClientLoyaltyCard();
         renderCatalog();
         renderClientPreChat();
       }
@@ -2778,7 +3216,8 @@
         preg2: preg2,
         resp2: resp2,
         password: pass1,
-        registeredAt: regTimestamp
+        registeredAt: regTimestamp,
+        deliveredOrdersCount: 0
       };
       var db = window.db, fc = window.firebaseCollections;
       fc.setDoc(fc.doc(db, 'clients', fullCedula), clientData).then(function() {
@@ -2821,7 +3260,7 @@
           document.getElementById('client-user-name').textContent = user.nombre + ' ' + user.apellido;
           currentCategoryFilter = ''; searchQuery = '';
           renderCatalog(); renderClientPreChat(true); renderClientHistory(); showScreen('screen-catalog');
-          updateClientBankSelect(); updateStoreReceiverBanksDisplay(); updateDailyOffersUI(); updateCasheaUI();
+          updateClientBankSelect(); updateStoreReceiverBanksDisplay(); updateDailyOffersUI(); updateCasheaUI(); renderClientLoyaltyCard();
           showWelcomeModal(user.nombre + ' ' + user.apellido, false);
         } else { showAlert('Cédula o contraseña incorrectos.', 'error'); }
       }, 400);
@@ -2966,18 +3405,34 @@
     window.confirmAndSendOrder = function() {
       if (!pendingOrderData) return;
       var orderToSave = JSON.parse(JSON.stringify(pendingOrderData)), itemsOrdered = orderToSave.items || [];
-      for (var i = 0; i < itemsOrdered.length; i++) {
-        var ordItem = itemsOrdered[i];
-        for (var p = 0; p < catalogProducts.length; p++) if (catalogProducts[p].id === ordItem.id) { catalogProducts[p].stock = Math.max(0, (catalogProducts[p].stock || 0) - ordItem.qty); if (catalogProducts[p].stock === 0) catalogProducts[p].available = false; break; }
-      }
-      saveCatalogToFirebase();
       pendingOrderData = null;
       showLoadingModal('Enviando pedido a la nube...');
       document.getElementById('confirm-modal').classList.add('hidden');
 
       var db = window.db, fc = window.firebaseCollections;
 
-      fc.addDoc(fc.collection(db, 'orders'), orderToSave).then(function(docRef) {
+      fc.getDocs(fc.collection(db, 'config')).then(function(cfgSnap) {
+        var latestProducts = catalogProducts.slice();
+        cfgSnap.forEach(function(d) {
+          if (d.id === 'catalog' && d.data() && Array.isArray(d.data().products)) {
+            latestProducts = d.data().products;
+          }
+        });
+        for (var i = 0; i < itemsOrdered.length; i++) {
+          var ordItem = itemsOrdered[i];
+          for (var p = 0; p < latestProducts.length; p++) {
+            if (latestProducts[p].id === ordItem.id) {
+              latestProducts[p].stock = Math.max(0, (latestProducts[p].stock || 0) - ordItem.qty);
+              if (latestProducts[p].stock === 0) latestProducts[p].available = false;
+              break;
+            }
+          }
+        }
+        catalogProducts = latestProducts;
+        return fc.setDoc(fc.doc(db, 'config', 'catalog'), { products: catalogProducts }, { merge: true });
+      }).then(function() {
+        return fc.addDoc(fc.collection(db, 'orders'), orderToSave);
+      }).then(function(docRef) {
         hideLoadingModal();
         orderToSave.firestoreId = docRef.id;
 
@@ -3013,8 +3468,12 @@
 
     function confirmDeliveryReceived(orderId) {
       var targetOrder = null; for (var i = 0; i < allOrdersList.length; i++) if (allOrdersList[i].id === orderId) { targetOrder = allOrdersList[i]; break; }
-      if (targetOrder) {
+      if (targetOrder && targetOrder.status !== 'delivered') {
         targetOrder.status = 'delivered';
+        var orderClientCedula = (targetOrder.client && targetOrder.client.cedula)
+          ? targetOrder.client.cedula
+          : (activeUser ? activeUser.cedula : '');
+        incrementClientDeliveredCount(orderClientCedula);
 
         if (activeUser && activeUser.cedula) {
           var db = window.db, fc = window.firebaseCollections;
@@ -3304,6 +3763,8 @@
         searchInput.value = '';
         searchInput.focus();
       }
+      var tierSelect = document.getElementById('admin-client-tier-filter');
+      if (tierSelect) tierSelect.value = '';
       onlyRecentClientsFilter = false;
       var btn = document.getElementById('btn-filter-recent-clients');
       if (btn) btn.className = 'btn btn-sm btn-back';
@@ -3362,12 +3823,18 @@
 
       var searchInput = document.getElementById('admin-client-search');
       var query = searchInput ? searchInput.value.trim().toLowerCase() : '';
+      var tierSelect = document.getElementById('admin-client-tier-filter');
+      var selectedTierKey = tierSelect ? tierSelect.value : '';
 
       var filteredClients = [];
       for (var i = 0; i < clientKeys.length; i++) {
         var c = registeredClients[clientKeys[i]];
         if (!c) continue;
         if (onlyRecentClientsFilter && !isRecentClient(c)) continue;
+
+        var cDelivered = getClientDeliveredCount(c.cedula);
+        var cTierInfo = getLoyaltyProgressInfo(cDelivered);
+        if (selectedTierKey && cTierInfo.currentTier.key !== selectedTierKey) continue;
 
         var fullName = ((c.nombre || '') + ' ' + (c.apellido || '')).toLowerCase();
         var ced = (c.cedula || '').toLowerCase();
@@ -3413,16 +3880,19 @@
           : '<span class="recent-rank-badge">#' + (j + 1) + '</span>';
         var regDateStr = formatClientRegisteredLabel(cl);
         var regDateHtml = '<span class="client-reg-date">📅 ' + regDateStr + '</span>';
+        var clDelivered = getClientDeliveredCount(cl.cedula);
+        var clTier = getLoyaltyProgressInfo(clDelivered).currentTier;
+        var clTierBadgeHtml = '<span class="admin-tier-badge-sm ' + clTier.cssClass + '">' + clTier.icon + ' ' + clTier.shortLabel + ' (' + clDelivered + ' ent.)</span>';
 
         html += '<div style="background:#fff; border:1.5px solid ' + (j === 0 && hasTimestamp ? '#ff6b81' : '#eee') + '; padding:8px; border-radius:8px; margin-bottom:6px; font-size:0.82rem;">' +
           '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">' +
-          '<strong>👤 ' + (cl.nombre || '') + ' ' + (cl.apellido || '') + ' (' + (cl.cedula || '') + ')</strong>' +
-          '<div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">' + rankLabel + isNewBadge + '</div>' +
+          '<strong>👤 ' + escapeHtml((cl.nombre || '') + ' ' + (cl.apellido || '')) + ' (' + escapeHtml(cl.cedula || '') + ')</strong>' +
+          '<div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">' + clTierBadgeHtml + rankLabel + isNewBadge + '</div>' +
           '</div>' +
           '<div style="margin-bottom:4px;">' + regDateHtml + '</div>' +
-          '<p><strong>📞 Tlf:</strong> ' + (cl.telefono || '') + '</p>' +
-          '<p><strong>📍 Dir:</strong> ' + (cl.direccion || '') + '</p>' +
-          '<p><strong>🔑 Clave:</strong> <span style="color:var(--pink-accent); font-weight:bold;">' + (cl.password || '') + '</span></p>' +
+          '<p><strong>📞 Tlf:</strong> ' + escapeHtml(cl.telefono || '') + '</p>' +
+          '<p><strong>📍 Dir:</strong> ' + escapeHtml(cl.direccion || '') + '</p>' +
+          '<p><strong>🔑 Clave:</strong> <span style="color:var(--pink-accent); font-weight:bold;">' + escapeHtml(cl.password || '') + '</span></p>' +
           '<div style="display:flex; gap:6px; margin-top:6px;">' +
           '<button type="button" class="btn btn-sm btn-warning" onclick="resetClientPassword(\'' + cl.cedula + '\')">🔄 Reiniciar Clave (123456)</button>' +
           '<button type="button" class="btn btn-sm btn-danger" onclick="deleteClientAccount(\'' + cl.cedula + '\')">🗑️ Eliminar</button>' +
@@ -3635,12 +4105,17 @@
 
     function changeOrderStatus(orderId, newStatus) {
       var targetOrder = null;
+      var prevOrderStatus = '';
       for (var i = 0; i < allOrdersList.length; i++) {
         if (allOrdersList[i].id === orderId) {
           targetOrder = allOrdersList[i];
+          prevOrderStatus = targetOrder.status;
           targetOrder.status = newStatus;
           break;
         }
+      }
+      if (targetOrder && newStatus === 'delivered' && prevOrderStatus !== 'delivered' && targetOrder.client && targetOrder.client.cedula) {
+        incrementClientDeliveredCount(targetOrder.client.cedula);
       }
 
       if (targetOrder) {
@@ -3782,8 +4257,11 @@
           '<div class="chat-input-row"><input type="text" id="admin-chat-input-' + order.id + '" placeholder="Responder a ' + orderClientFullName + '..." onkeydown="if(event.key===\'Enter\') sendOrderMessage(' + order.id + ', \'admin\')"><button type="button" class="btn btn-sm btn-secondary" style="margin-top:0;" onclick="sendOrderMessage(' + order.id + ', \'admin\')">Enviar</button></div></div>';
 
         var archivedTag = order.archived ? ' <span class="archived-badge">📥 Archivado</span>' : '';
+        var ordClientDelivered = getClientDeliveredCount(order.client.cedula);
+        var ordClientTier = getLoyaltyProgressInfo(ordClientDelivered).currentTier;
+        var ordTierTag = ' <span class="admin-tier-badge-sm ' + ordClientTier.cssClass + '">' + ordClientTier.icon + ' ' + ordClientTier.shortLabel + '</span>';
 
-        html += '<div class="order-card-admin" style="background:#f8f9fa; border:1px solid #ddd; padding:10px; border-radius:8px; margin-bottom:8px; font-size:0.83rem;"><h4>👤 ' + order.client.nombre + ' ' + order.client.apellido + ' (Cédula: <span style="color:var(--pink-accent);">' + order.client.cedula + '</span>)' + archivedTag + '</h4>' +
+        html += '<div class="order-card-admin" style="background:#f8f9fa; border:1px solid #ddd; padding:10px; border-radius:8px; margin-bottom:8px; font-size:0.83rem;"><h4>👤 ' + escapeHtml(order.client.nombre + ' ' + order.client.apellido) + ' (Cédula: <span style="color:var(--pink-accent);">' + escapeHtml(order.client.cedula) + '</span>)' + ordTierTag + archivedTag + '</h4>' +
           '<p><strong>🗓️ Fecha:</strong> ' + (order.dateStr || new Date(order.id).toLocaleDateString()) + '</p>' +
           '<p><strong>📞 Tlf:</strong> ' + order.client.telefono + ' | <strong>📍 Dir:</strong> ' + order.client.direccion + '</p>' +
           '<p><strong>💳 Pago:</strong> ' + (order.bank || 'N/A') + ' | <strong>Monto:</strong> ' + formatBsCurrency(order.amountBs || 0) + ' Bs. (Ref: ' + (order.ref || 'S/R') + ')</p>' +
@@ -3948,7 +4426,7 @@
           img.onload = function() {
             var canvas = document.createElement('canvas');
             var ctx = canvas.getContext('2d');
-            var MAX_WIDTH = 600;
+            var MAX_WIDTH = 480;
             var width = img.width;
             var height = img.height;
             if (width > MAX_WIDTH) {
@@ -3958,7 +4436,7 @@
             canvas.width = width;
             canvas.height = height;
             ctx.drawImage(img, 0, 0, width, height);
-            currentReceiptBase64 = canvas.toDataURL('image/jpeg', 0.7);
+            currentReceiptBase64 = canvas.toDataURL('image/jpeg', 0.62);
             var container = document.getElementById('receipt-preview-container'),
                 previewImg = document.getElementById('receipt-preview-img');
             if (previewImg) previewImg.src = currentReceiptBase64;
