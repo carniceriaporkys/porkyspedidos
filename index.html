@@ -171,6 +171,42 @@
       0%, 100% { transform: translateY(0px); }
       50% { transform: translateY(-5px); }
     }
+    .home-mascot-stage {
+      width: 132px;
+      height: 132px;
+      margin: 0 auto 10px auto;
+      background: radial-gradient(circle, #fff8e7 0%, #fff0f3 78%);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 3px solid #ffffff;
+      box-shadow: 0 8px 20px rgba(255, 107, 129, 0.24);
+      animation: floatMascot 2.8s ease-in-out infinite;
+      position: relative;
+    }
+
+    .pig-wave-arm {
+      transform-origin: 70px 67px;
+      animation: pigWaveHello 1.2s ease-in-out infinite;
+    }
+
+    .pig-tail-curl {
+      transform-origin: 22px 67px;
+      animation: pigTailWag 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pigWaveHello {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-22deg) translateY(-2px); }
+      50% { transform: rotate(12deg); }
+      75% { transform: rotate(-18deg) translateY(-2px); }
+    }
+
+    @keyframes pigTailWag {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(18deg); }
+    }
 
     .home-title {
       color: var(--pink-accent);
@@ -783,26 +819,47 @@
           <span class="home-christmas-banner">🎄 Feliz Navidad</span>
         </div>
 
-        <div class="home-mascot-stage">
-          <svg viewBox="0 0 80 80" width="86" height="86" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M22 31C16 20 27 17 32 26" fill="#ff6b81" stroke="#ff4757" stroke-width="2.8" stroke-linecap="round"/>
-            <path d="M58 31C64 20 53 17 48 26" fill="#ff6b81" stroke="#ff4757" stroke-width="2.8" stroke-linecap="round"/>
-            <circle cx="40" cy="45" r="21" fill="#ffd1dc" stroke="#ff4757" stroke-width="3"/>
-            <ellipse cx="27" cy="48" rx="3.4" ry="2.1" fill="#ff6b81" opacity="0.65"/>
-            <ellipse cx="53" cy="48" rx="3.4" ry="2.1" fill="#ff6b81" opacity="0.65"/>
-            <circle cx="32" cy="40" r="2.6" fill="#2f3542"/>
-            <circle cx="32.8" cy="39.2" r="0.9" fill="#ffffff"/>
-            <circle cx="48" cy="40" r="2.6" fill="#2f3542"/>
-            <circle cx="48.8" cy="39.2" r="0.9" fill="#ffffff"/>
-            <ellipse cx="40" cy="48.5" rx="8.2" ry="5.8" fill="#ff8fa3" stroke="#ff4757" stroke-width="2.5"/>
-            <circle cx="37.2" cy="48.5" r="1.5" fill="#ff4757"/>
-            <circle cx="42.8" cy="48.5" r="1.5" fill="#ff4757"/>
-            <path d="M35.5 56.5C38 59 42 59 44.5 56.5" stroke="#ff4757" stroke-width="2.5" stroke-linecap="round"/>
-            <path d="M24 63C29 66.5 51 66.5 56 63" stroke="#2ed573" stroke-width="4.5" stroke-linecap="round"/>
+        <div class="home-mascot-stage" title="¡Hola! Bienvenido a Porkys C.A">
+          <svg viewBox="0 0 110 110" width="118" height="118" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g class="pig-tail-curl">
+              <path d="M22 72C13 70 12 61 18 60C22 59 23 65 18 65" stroke="#ff4757" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+            </g>
+            <rect x="33" y="84" width="11" height="13" rx="5" fill="#ffd1dc" stroke="#ff4757" stroke-width="2.5"/>
+            <path d="M33 93H44" stroke="#2f3542" stroke-width="2.5" stroke-linecap="round"/>
+            <rect x="61" y="84" width="11" height="13" rx="5" fill="#ffd1dc" stroke="#ff4757" stroke-width="2.5"/>
+            <path d="M61 93H72" stroke="#2f3542" stroke-width="2.5" stroke-linecap="round"/>
+            <ellipse cx="52" cy="72" rx="22" ry="18" fill="#ffd1dc" stroke="#ff4757" stroke-width="2.8"/>
+            <ellipse cx="52" cy="74" rx="13" ry="11" fill="#ffe6ec"/>
+            <path d="M34 57C42 62 62 62 70 57L72 64C62 69 42 69 32 64Z" fill="#2ed573" stroke="#2f3542" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M38 58.5L42 65.5M50 60L50 67M62 58.5L58 65.5" stroke="#ff4757" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M61 65L66 79L73 77L68 64Z" fill="#ff4757" stroke="#2f3542" stroke-width="2.2" stroke-linejoin="round"/>
+            <line x1="67.5" y1="78.5" x2="68.5" y2="82" stroke="#ffeaa7" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="70.5" y1="77.8" x2="71.5" y2="81.3" stroke="#ffeaa7" stroke-width="2.2" stroke-linecap="round"/>
+            <ellipse cx="34" cy="74" rx="5.5" ry="8.5" transform="rotate(18 34 74)" fill="#ffd1dc" stroke="#ff4757" stroke-width="2.5"/>
+            <g class="pig-wave-arm">
+              <path d="M70 67C79 60 84 49 81 40" stroke="#ffd1dc" stroke-width="8.5" stroke-linecap="round"/>
+              <path d="M70 67C79 60 84 49 81 40" stroke="#ff4757" stroke-width="2.6" stroke-linecap="round"/>
+              <circle cx="80.5" cy="38.5" r="5.5" fill="#ffd1dc" stroke="#ff4757" stroke-width="2.5"/>
+              <path d="M78.5 34.5L77.5 30.5M81 34L81.5 29.8M83.5 35.2L85.2 31.5" stroke="#ff4757" stroke-width="2" stroke-linecap="round"/>
+            </g>
+            <path d="M34 34C27 22 39 19 44 29" fill="#ff6b81" stroke="#ff4757" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M68 34C75 22 63 19 58 29" fill="#ff6b81" stroke="#ff4757" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="51" cy="44" r="19" fill="#ffd1dc" stroke="#ff4757" stroke-width="2.8"/>
+            <ellipse cx="38" cy="48" rx="3.2" ry="2" fill="#ff6b81" opacity="0.65"/>
+            <ellipse cx="64" cy="48" rx="3.2" ry="2" fill="#ff6b81" opacity="0.65"/>
+            <circle cx="43.5" cy="40" r="2.5" fill="#2f3542"/>
+            <circle cx="44.2" cy="39.2" r="0.9" fill="#ffffff"/>
+            <circle cx="58.5" cy="40" r="2.5" fill="#2f3542"/>
+            <circle cx="59.2" cy="39.2" r="0.9" fill="#ffffff"/>
+            <ellipse cx="51" cy="47.5" rx="7.6" ry="5.4" fill="#ff8fa3" stroke="#ff4757" stroke-width="2.3"/>
+            <circle cx="48.4" cy="47.5" r="1.4" fill="#ff4757"/>
+            <circle cx="53.6" cy="47.5" r="1.4" fill="#ff4757"/>
+            <path d="M46.8 54.5C49 57 53 57 55.2 54.5" stroke="#ff4757" stroke-width="2.3" stroke-linecap="round"/>
             <g class="pig-cap-group">
-              <path d="M24 26L42 10L57 26Z" fill="#ff4757" stroke="#2f3542" stroke-width="2.3" stroke-linejoin="round"/>
-              <rect x="22" y="24" width="36" height="5.5" rx="2.7" fill="#ffffff" stroke="#2f3542" stroke-width="2"/>
-              <circle cx="42" cy="10" r="4.5" fill="#ffffff" stroke="#2f3542" stroke-width="2"/>
+              <path d="M34 29C36 14 58 10 68 23L34 29Z" fill="#ff4757" stroke="#2f3542" stroke-width="2.3" stroke-linejoin="round"/>
+              <path d="M65 21C71 21 75 25 74 29" stroke="#ff4757" stroke-width="5" stroke-linecap="round"/>
+              <rect x="32" y="26.5" width="38" height="6" rx="3" fill="#ffffff" stroke="#2f3542" stroke-width="2"/>
+              <circle cx="74" cy="29" r="4.6" fill="#ffffff" stroke="#2f3542" stroke-width="2"/>
             </g>
           </svg>
         </div>
@@ -1366,6 +1423,7 @@
       <div class="card-box" style="padding: 8px; background: #fff; border: 1px solid #ddd; border-radius: 8px; margin-bottom: 10px;">
         <button type="button" class="collapsible-btn" onclick="toggleBox('box-inventory')" style="width:100%; text-align:left; background:none; border:none; font-weight:bold; cursor:pointer; display:flex; justify-content:space-between;"><span>📦 Control de Stock e Inventario</span> <span>▼</span></button>
         <div id="box-inventory" class="collapsible-content hidden" style="margin-top: 8px;">
+          <input type="text" id="admin-inventory-search" placeholder="Filtrar producto de inventario..." oninput="renderAdminInventoryEditor()" style="width:100%; padding:6px 10px; border:1.5px solid #eccc68; border-radius:8px; font-size:0.82rem; margin-bottom:8px; outline:none;">
           <div class="category-bar" style="display: flex; gap: 4px; overflow-x: auto; margin-bottom: 8px;">
             <button type="button" class="btn btn-sm btn-back" onclick="filterAdminInventoryCategory('carnes')">🥩 Carnes</button>
             <button type="button" class="btn btn-sm btn-back" onclick="filterAdminInventoryCategory('charcuteria')">🧀 Charcutería</button>
@@ -1380,6 +1438,7 @@
       <div class="card-box" style="padding: 8px; background: #fff; border: 1px solid #ddd; border-radius: 8px; margin-bottom: 10px;">
         <button type="button" class="collapsible-btn" onclick="toggleBox('box-prices')" style="width:100%; text-align:left; background:none; border:none; font-weight:bold; cursor:pointer; display:flex; justify-content:space-between;"><span>💲 Ajustar Precios, Editar y Eliminar</span> <span>▼</span></button>
         <div id="box-prices" class="collapsible-content hidden" style="margin-top: 8px;">
+          <input type="text" id="admin-price-search" placeholder="Filtrar producto por nombre..." oninput="renderAdminPriceEditor()" style="width:100%; padding:6px 10px; border:1.5px solid #eccc68; border-radius:8px; font-size:0.82rem; margin-bottom:8px; outline:none;">
           <div class="category-bar" style="display: flex; gap: 4px; overflow-x: auto; margin-bottom: 8px;">
             <button type="button" class="btn btn-sm btn-back" onclick="filterAdminCategory('carnes')">🥩 Carnes</button>
             <button type="button" class="btn btn-sm btn-back" onclick="filterAdminCategory('charcuteria')">🧀 Charcutería</button>
@@ -1722,6 +1781,28 @@
       diamante: '¡Cliente Diamante! Gracias por ser uno de nuestros clientes más fieles.',
       vip: '¡Máximo Nivel VIP! Disfruta de trato preferencial y promociones exclusivas en Porkys C.A.'
     };
+
+    function formatVenezuelaTime12h(dateInput) {
+      var dt = dateInput instanceof Date ? dateInput : (dateInput ? new Date(dateInput) : new Date());
+      if (isNaN(dt.getTime())) dt = new Date();
+      try {
+        return dt.toLocaleTimeString('es-VE', {
+          timeZone: 'America/Caracas',
+          hour: 'numeric',
+          minute: '2-digit',
+          hour12: true
+        }).toLowerCase().replace(/\./g, '');
+      } catch (e) {
+        var utcMs = dt.getTime() + (dt.getTimezoneOffset() * 60000);
+        var vzDate = new Date(utcMs - (4 * 3600000));
+        var h24 = vzDate.getHours();
+        var mins = vzDate.getMinutes();
+        var ampm = h24 >= 12 ? 'pm' : 'am';
+        var h12 = h24 % 12;
+        if (h12 === 0) h12 = 12;
+        return h12 + ':' + (mins < 10 ? '0' + mins : mins) + ' ' + ampm;
+      }
+    }
 
     function escapeHtml(str) {
       if (str === null || str === undefined) return '';
@@ -2503,16 +2584,24 @@
 
       if (!isInitialPreChatLoad && typeof prevCount === 'number' && currentCount > prevCount) {
         var lastMsg = messagesList[currentCount - 1];
-        if (lastMsg && lastMsg.sender === 'client') {
+        var isAdminView = localStorage.getItem('porkys_admin_session') === 'true';
+        var isTargetClient = !!(activeUser && activeUser.cedula && activeUser.cedula.trim().toUpperCase() === clientCedula);
+
+        if (lastMsg && lastMsg.sender === 'client' && isAdminView) {
           var clientObj = registeredClients[clientCedula];
           var clientLabel = clientObj
             ? (clientObj.nombre + ' ' + clientObj.apellido + ' (' + clientCedula + ')')
             : clientCedula;
-
           playChatBellSound();
           triggerSystemNotification(
             '🔔 Nuevo mensaje de chat — Porkys C.A',
             clientLabel + ': ' + (lastMsg.text || 'Nuevo mensaje')
+          );
+        } else if (lastMsg && lastMsg.sender === 'admin' && isTargetClient) {
+          playChatBellSound();
+          triggerSystemNotification(
+            '🔔 Respuesta del Comercio — Porkys C.A',
+            'Comercio: ' + (lastMsg.text || 'Nuevo mensaje')
           );
         }
       }
@@ -2539,8 +2628,17 @@
 
           if (lastMsg && lastMsg.sender === 'client' && isAdminView) {
             playChatBellSound();
+            var ordClientName = getClientDisplayName(ord.client);
+            triggerSystemNotification(
+              '🔔 Mensaje en pedido — Porkys C.A',
+              ordClientName + ': ' + (lastMsg.text || 'Nuevo mensaje')
+            );
           } else if (lastMsg && lastMsg.sender === 'admin' && isClientView) {
             playChatBellSound();
+            triggerSystemNotification(
+              '🔔 Respuesta en tu pedido — Porkys C.A',
+              'Comercio: ' + (lastMsg.text || 'Nuevo mensaje')
+            );
           }
         }
 
@@ -2574,7 +2672,7 @@
         sender: senderType,
         senderName: authorName,
         text: text,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        time: formatVenezuelaTime12h(new Date())
       });
 
       inputElem.value = '';
@@ -2953,10 +3051,16 @@
         var countSpan = document.getElementById('admin-clients-count');
         if (countSpan) countSpan.textContent = Object.keys(registeredClients).length;
         checkRecoveryLabels();
+        if (activeUser && activeUser.cedula && registeredClients[activeUser.cedula]) {
+          activeUser = registeredClients[activeUser.cedula];
+          var nameEl = document.getElementById('client-user-name');
+          if (nameEl) nameEl.textContent = (activeUser.nombre || '') + ' ' + (activeUser.apellido || '');
+        }
         if (typeof renderAdminClientsList === 'function') renderAdminClientsList();
         renderAdminPreChats();
         renderAdminOrders();
         renderClientLoyaltyCard();
+        renderClientHistory();
         restoreSavedSession();
       });
     }
@@ -3536,7 +3640,7 @@
         sender: senderType,
         senderName: authorName,
         text: text,
-        time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+        time: formatVenezuelaTime12h(new Date())
       };
       targetOrder.messages.push(newMsg);
       prevOrderChatCounts[String(orderId)] = targetOrder.messages.length;
@@ -3719,9 +3823,17 @@
       var container = document.getElementById('admin-inventory-list'); if (!container) return; var lowStockCount = 0, outOfStockCount = 0;
       for (var k = 0; k < catalogProducts.length; k++) { var st = typeof catalogProducts[k].stock === 'number' ? catalogProducts[k].stock : 0; if (st === 0 || catalogProducts[k].available === false) outOfStockCount++; else if (st > 0 && st <= 5) lowStockCount++; }
       var alertBannerHtml = (outOfStockCount > 0 || lowStockCount > 0) ? '<div style="background:#fff3cd; border:1px solid #ffe8a1; border-radius:8px; padding:8px 10px; margin-bottom:10px; font-size:0.83rem; color:#856404;"><strong>⚠️ ALERTA DE INVENTARIO:</strong><br>' + (lowStockCount > 0 ? '• <strong>' + lowStockCount + '</strong> producto(s) por agotarse.<br>' : '') + (outOfStockCount > 0 ? '• <strong>' + outOfStockCount + '</strong> producto(s) AGOTADOS.' : '') + '</div>' : '';
+      var invSearchEl = document.getElementById('admin-inventory-search');
+      var invQuery = invSearchEl ? invSearchEl.value.trim().toLowerCase() : '';
       var html = alertBannerHtml, count = 0;
       for (var i = 0; i < catalogProducts.length; i++) {
-        var p = catalogProducts[i]; if (p.category !== currentAdminInventoryCategoryFilter) continue; count++;
+        var p = catalogProducts[i];
+        if (invQuery) {
+          if ((p.name || '').toLowerCase().indexOf(invQuery) === -1) continue;
+        } else if (p.category !== currentAdminInventoryCategoryFilter) {
+          continue;
+        }
+        count++;
         var stockVal = typeof p.stock === 'number' ? p.stock : 0, stockDisplayStr = Number.isInteger(stockVal) ? stockVal.toString() : stockVal.toFixed(1);
         var statusBadge = '', rowBg = '#fff';
         if (stockVal === 0 || p.available === false) { statusBadge = '<span style="color:#ff4757; font-weight:bold; font-size:0.75rem;">🔴 AGOTADO</span>'; rowBg = '#ffe5e8'; }
@@ -3925,9 +4037,18 @@
     }
 
     function renderAdminPriceEditor() {
-      var container = document.getElementById('admin-price-list'); if (!container) return; var html = '', count = 0;
+      var container = document.getElementById('admin-price-list'); if (!container) return;
+      var priceSearchEl = document.getElementById('admin-price-search');
+      var priceQuery = priceSearchEl ? priceSearchEl.value.trim().toLowerCase() : '';
+      var html = '', count = 0;
       for (var i = 0; i < catalogProducts.length; i++) {
-        var p = catalogProducts[i]; if (p.category !== currentAdminCategoryFilter) continue; count++;
+        var p = catalogProducts[i];
+        if (priceQuery) {
+          if ((p.name || '').toLowerCase().indexOf(priceQuery) === -1) continue;
+        } else if (p.category !== currentAdminCategoryFilter) {
+          continue;
+        }
+        count++;
         html += '<div class="price-edit-row" style="display:flex; justify-content:space-between; align-items:center; background:#f8f9fa; padding:6px 8px; border-radius:6px; margin-bottom:4px; font-size:0.83rem;"><div style="flex:1;"><strong>' + p.name + ' (' + (p.unit || 'Gr') + ')</strong><br><small>(' + formatBsCurrency((p.price || 0) * exchangeRate) + ' Bs.)</small></div><div style="display:flex; align-items:center; gap:4px;"><label style="font-size:0.75rem; cursor:pointer;"><input type="checkbox" ' + (p.available !== false ? 'checked' : '') + ' onchange="toggleProductStock(' + p.id + ')"> Act</label><input type="number" step="0.01" style="width:50px; padding:2px 4px;" value="' + (p.price || 0).toFixed(2) + '" onchange="updateSinglePrice(' + p.id + ', this.value)"><button type="button" class="btn btn-sm btn-info" style="padding:2px 6px;" title="Editar" onclick="openEditProductModal(' + p.id + ')">✏️</button><button type="button" class="btn btn-sm btn-danger" style="padding:2px 6px;" title="Eliminar" onclick="deleteProductFromStock(' + p.id + ')">🗑️</button></div></div>';
       }
       if (count === 0) html = '<p style="font-size:0.83rem; color:var(--text-muted); padding:6px 0;">No hay productos en esta categoría todavía.</p>';
