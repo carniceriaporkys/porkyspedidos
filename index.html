@@ -84,21 +84,51 @@
     .btn-warning { background-color: var(--orange-warning); color: #fff; }
     .btn-back { background-color: #dfe4ea; color: var(--text-dark); }
     .btn-danger { background-color: #ff4757; color: #fff; }
-    .btn-sm { width: auto; padding: 4px 10px; font-size: 0.8rem; margin-top: 0; }
+    .btn-sm { width: auto; padding: 5px 10px; font-size: 0.8rem; margin-top: 0; }
     .card-buttons { display: flex; flex-direction: column; gap: 8px; }
     .switch-link { text-align: center; margin-top: 10px; font-size: 0.85rem; }
     .switch-link button { background: none; border: none; color: var(--pink-accent); font-weight: bold; cursor: pointer; text-decoration: underline; }
     .alert-box { padding: 10px; border-radius: 8px; margin-bottom: 12px; font-weight: 700; text-align: center; font-size: 0.85rem; }
     .alert-box.success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
     .alert-box.error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
-    .user-welcome-card { display: flex; justify-content: space-between; align-items: center; background: #f8f9fa; padding: 8px 12px; border-radius: 8px; margin-bottom: 10px; border: 1px solid #eccc68; gap: 8px; }
-    .user-badge { font-size: 0.85rem; }
+
+    /* Tarjeta superior del cliente: nombre/nivel a la izquierda y Cerrar Sesión arriba a la derecha */
+    .user-welcome-card {
+      display: flex;
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: flex-start;
+      background: #f8f9fa;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      border: 1px solid #eccc68;
+      gap: 10px;
+    }
+    .user-badge {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      font-size: 0.85rem;
+      flex: 1;
+      min-width: 0;
+    }
+    .logout-top-btn {
+      width: auto !important;
+      flex-shrink: 0;
+      margin-top: 0 !important;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
     .loyalty-banner { background: linear-gradient(135deg, #f3f0ff, #fff5f7); border: 1px solid #d8d0ff; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
-    .loyalty-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; font-weight: 700; color: var(--purple-level); margin-bottom: 6px; }
+    .loyalty-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; font-weight: 700; color: var(--purple-level); margin-bottom: 6px; gap: 6px; }
     .loyalty-progress-track { width: 100%; height: 8px; background: #e2dcff; border-radius: 999px; overflow: hidden; margin-bottom: 5px; }
     .loyalty-progress-fill { height: 100%; background: linear-gradient(90deg, var(--purple-level), var(--pink-accent)); border-radius: 999px; transition: width 0.25s ease; }
     .loyalty-subtext { font-size: 0.78rem; color: var(--text-muted); }
-    .level-chip { display: inline-block; background: #ede9fe; color: #5b21b6; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; margin-left: 6px; }
+    .level-chip { display: inline-block; background: #ede9fe; color: #5b21b6; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
     .store-closed-screen-card { background: #f8d7da; border: 2px solid #f5c6cb; padding: 16px; border-radius: 10px; text-align: center; margin-bottom: 15px; }
     .store-closed-screen-card h3 { color: #721c24; margin-bottom: 6px; }
     .schedule-badge { background: #fff; padding: 8px; border-radius: 6px; margin-top: 8px; font-size: 0.85rem; color: #721c24; font-weight: bold; }
@@ -326,11 +356,10 @@
     <section id="screen-catalog" class="screen hidden">
       <div class="user-welcome-card">
         <div class="user-badge">
-          <span>👤 Cliente:</span>
-          <strong id="client-user-name">Usuario</strong>
+          <div><span>👤 Cliente:</span> <strong id="client-user-name">Usuario</strong></div>
           <span id="client-level-chip" class="level-chip">⭐ Nivel 1</span>
         </div>
-        <button class="btn btn-sm btn-back" onclick="logout()">Cerrar Sesión</button>
+        <button type="button" class="btn btn-back logout-top-btn" onclick="logout()">Cerrar Sesión</button>
       </div>
 
       <div id="client-loyalty-banner" class="loyalty-banner">
@@ -341,7 +370,7 @@
         <div class="loyalty-progress-track">
           <div id="loyalty-progress-fill" class="loyalty-progress-fill" style="width: 0%;"></div>
         </div>
-        <div id="loyalty-next-text" class="loyalty-subtext">Sube de nivel cada 7 entregas exitosas (0/7 en este tramo).</div>
+        <div id="loyalty-next-text" class="loyalty-subtext">Sube de nivel cada 7 entregas exitosas (0/7 en este tramo · faltan 7).</div>
       </div>
 
       <div id="store-closed-screen-view" class="store-closed-screen-card hidden">
@@ -807,11 +836,11 @@
       var nextEl = document.getElementById("loyalty-next-text");
       if (nameEl) nameEl.textContent = activeUser.nombre + " " + activeUser.apellido + " (" + activeUser.cedula + ")";
       if (chipEl) chipEl.textContent = "⭐ Nivel " + stats.level;
-      if (titleEl) titleEl.textContent = "⭐ Nivel " + stats.level;
+      if (titleEl) titleEl.textContent = "⭐ Nivel " + stats.level + " (" + stats.progressPercent + "%)";
       if (countEl) countEl.textContent = stats.deliveredCount + (stats.deliveredCount === 1 ? " entrega exitosa" : " entregas exitosas");
       if (fillEl) fillEl.style.width = stats.progressPercent + "%";
       if (nextEl) {
-        nextEl.textContent = "Sube de nivel cada " + DELIVERIES_PER_LEVEL + " entregas exitosas · Progreso actual: " +
+        nextEl.textContent = "Sube de nivel cada " + DELIVERIES_PER_LEVEL + " entregas exitosas · Progreso: " +
           stats.progressInLevel + "/" + DELIVERIES_PER_LEVEL + " (faltan " + stats.remainingForNext + " para el Nivel " + (stats.level + 1) + ").";
       }
     }
