@@ -1615,18 +1615,20 @@
       on_the_way: '🛵 En Camino',
       delivered: '✅ Entregado'
     };
-    var statusBtnClassMap = {
-      pending: 'btn-warning',
-      processing: 'btn-info',
-      packed: 'btn-secondary',
-      on_the_way: 'btn-primary',
-      delivered: 'btn-success'
+
+    var statusButtonStylesMap = {
+      pending: 'background-color: #ffa502; color: #ffffff; border: 1px solid #e67e22;',
+      processing: 'background-color: #1e90ff; color: #ffffff; border: 1px solid #0984e3;',
+      packed: 'background-color: #8e44ad; color: #ffffff; border: 1px solid #732d91;',
+      on_the_way: 'background-color: #ff4757; color: #ffffff; border: 1px solid #d63031;',
+      delivered: 'background-color: #2ed573; color: #ffffff; border: 1px solid #26af61;'
     };
-    var statusBadgeStyleMap = {
+
+    var clientStatusBadgeStylesMap = {
       pending: 'background: #fff3cd; color: #856404; border: 1px solid #ffeeba;',
       processing: 'background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb;',
-      packed: 'background: #e2e3e5; color: #383d41; border: 1px solid #d6d8db;',
-      on_the_way: 'background: #ffe0e6; color: #b31229; border: 1px solid #ffb8c6;',
+      packed: 'background: #e8daef; color: #4a235a; border: 1px solid #d7bde2;',
+      on_the_way: 'background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb;',
       delivered: 'background: #d4edda; color: #155724; border: 1px solid #c3e6cb;'
     };
 
@@ -2151,76 +2153,68 @@
       });
     }
 
-    var chatBellWavDataUri = null;
-    var sharedBellAudioEl = null;
+    var fallbackBellAudioEl = null;
 
-    function buildChatBellWavDataUri() {
-      if (chatBellWavDataUri) return chatBellWavDataUri;
-      try {
-        var sampleRate = 22050;
-        var durationSec = 0.75;
-        var numSamples = Math.floor(sampleRate * durationSec);
-        var buffer = new ArrayBuffer(44 + numSamples * 2);
-        var view = new DataView(buffer);
-
-        function writeStr(offset, str) {
-          for (var i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
-        }
-
-        writeStr(0, 'RIFF');
-        view.setUint32(4, 36 + numSamples * 2, true);
-        writeStr(8, 'WAVE');
-        writeStr(12, 'fmt ');
-        view.setUint32(16, 16, true);
-        view.setUint16(20, 1, true);
-        view.setUint16(22, 1, true);
-        view.setUint32(24, sampleRate, true);
-        view.setUint32(28, sampleRate * 2, true);
-        view.setUint16(32, 2, true);
-        view.setUint16(34, 16, true);
-        writeStr(36, 'data');
-        view.setUint32(40, numSamples * 2, true);
-
-        for (var s = 0; s < numSamples; s++) {
-          var t = s / sampleRate;
-          var env1 = Math.exp(-t * 5.2);
-          var env2 = t > 0.14 ? Math.exp(-(t - 0.14) * 5.5) : 0;
-          var sig = Math.sin(2 * Math.PI * 1174.66 * t) * 0.55 * env1
-                  + Math.sin(2 * Math.PI * 2349.32 * t) * 0.25 * env1
-                  + Math.sin(2 * Math.PI * 1567.98 * (t - 0.14)) * 0.65 * env2
-                  + Math.sin(2 * Math.PI * 3135.96 * (t - 0.14)) * 0.20 * env2;
-          var clamped = Math.max(-1, Math.min(1, sig));
-          view.setInt16(44 + s * 2, clamped < 0 ? clamped * 0x8000 : clamped * 0x7FFF, true);
-        }
-
-        var bytes = new Uint8Array(buffer);
-        var binary = '';
-        for (var b = 0; b < bytes.byteLength; b++) binary += String.fromCharCode(bytes[b]);
-        chatBellWavDataUri = 'data:audio/wav;base64,' + btoa(binary);
-        return chatBellWavDataUri;
-      } catch (e) {
-        return null;
+    function buildBellWavDataUri() {
+      var sampleRate = 22050;
+      var duration = 0.65;
+      var numSamples = Math.floor(sampleRate * duration);
+      var buffer = new ArrayBuffer(44 + numSamples * 2);
+      var view = new DataView(buffer);
+      function writeStr(offset, str) {
+        for (var i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
       }
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + numSamples * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, numSamples * 2, true);
+
+      for (var n = 0; n < numSamples; n++) {
+        var t = n / sampleRate;
+        var env = Math.exp(-t * 6.5);
+        var s1 = Math.sin(2 * Math.PI * 1174.66 * t) * 0.55;
+        var s2 = Math.sin(2 * Math.PI * 2349.32 * t) * 0.30 * Math.exp(-t * 10);
+        var s3 = (t > 0.14) ? Math.sin(2 * Math.PI * 1567.98 * (t - 0.14)) * 0.50 * Math.exp(-(t - 0.14) * 7) : 0;
+        var sample = Math.max(-1, Math.min(1, (s1 + s2 + s3) * env));
+        view.setInt16(44 + n * 2, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
+      }
+      var bytes = new Uint8Array(buffer);
+      var binary = '';
+      for (var b = 0; b < bytes.length; b++) binary += String.fromCharCode(bytes[b]);
+      return 'data:audio/wav;base64,' + btoa(binary);
     }
 
-    function getSharedBellAudioElement() {
-      if (typeof Audio === 'undefined') return null;
-      if (!sharedBellAudioEl) {
-        var uri = buildChatBellWavDataUri();
-        if (uri) {
-          sharedBellAudioEl = new Audio(uri);
-          sharedBellAudioEl.preload = 'auto';
-        }
+    function getFallbackBellAudio() {
+      if (!fallbackBellAudioEl && typeof Audio !== 'undefined') {
+        try {
+          fallbackBellAudioEl = new Audio(buildBellWavDataUri());
+          fallbackBellAudioEl.preload = 'auto';
+        } catch (e) {}
       }
-      return sharedBellAudioEl;
+      return fallbackBellAudioEl;
     }
 
     function getAudioContext() {
       if (typeof window === 'undefined') return null;
       var AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) return null;
-      if (!sharedAudioCtx) sharedAudioCtx = new AudioContextClass();
+      if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
+        sharedAudioCtx = new AudioContextClass();
+      }
       return sharedAudioCtx;
+    }
+
+    function createFreshChatAudioContext() {
+      return getAudioContext();
     }
 
     function flushPendingBellIfReady() {
@@ -2231,25 +2225,24 @@
 
     function unlockChatAudio() {
       try {
-        var audioEl = getSharedBellAudioElement();
-        if (audioEl && audioEl.paused && audioEl.currentTime === 0 && !audioEl._unlocked) {
-          audioEl.volume = 0.001;
-          var pEl = audioEl.play();
-          if (pEl && typeof pEl.then === 'function') {
-            pEl.then(function() {
-              audioEl.pause();
-              audioEl.currentTime = 0;
-              audioEl.volume = 1.0;
-              audioEl._unlocked = true;
+        var aud = getFallbackBellAudio();
+        if (aud && aud.dataset && !aud.dataset.primed) {
+          aud.dataset.primed = '1';
+          var origVol = aud.volume;
+          aud.volume = 0.01;
+          var p = aud.play();
+          if (p && typeof p.then === 'function') {
+            p.then(function() {
+              aud.pause();
+              aud.currentTime = 0;
+              aud.volume = origVol;
             }).catch(function() {
-              audioEl.volume = 1.0;
+              aud.volume = origVol;
+              delete aud.dataset.primed;
             });
-          } else {
-            audioEl.volume = 1.0;
-            audioEl._unlocked = true;
           }
         }
-      } catch (e1) {}
+      } catch (e) {}
 
       try {
         var ctx = getAudioContext();
@@ -2280,45 +2273,46 @@
     function synthesizeChatBell(audioCtx) {
       var now = audioCtx.currentTime;
       var masterGain = audioCtx.createGain();
-      masterGain.gain.setValueAtTime(1.25, now);
+      masterGain.gain.setValueAtTime(1.35, now);
       masterGain.connect(audioCtx.destination);
 
-      var notes = [
-        { freq: 1174.66, start: 0.00, amp: 0.50, decay: 0.55, type: 'sine' },
-        { freq: 2349.32, start: 0.00, amp: 0.25, decay: 0.30, type: 'sine' },
-        { freq: 1567.98, start: 0.14, amp: 0.55, decay: 0.65, type: 'sine' },
-        { freq: 3135.96, start: 0.14, amp: 0.22, decay: 0.32, type: 'triangle' }
+      var partials = [
+        { freq: 1174.66, amp: 0.50, decay: 0.65, type: 'sine', delay: 0 },
+        { freq: 2349.32, amp: 0.28, decay: 0.35, type: 'sine', delay: 0 },
+        { freq: 1567.98, amp: 0.45, decay: 0.55, type: 'sine', delay: 0.14 },
+        { freq: 3135.96, amp: 0.18, decay: 0.25, type: 'triangle', delay: 0.14 }
       ];
 
-      for (var i = 0; i < notes.length; i++) {
-        var p = notes[i];
+      for (var i = 0; i < partials.length; i++) {
+        var p = partials[i];
+        var startT = now + (p.delay || 0);
         var osc = audioCtx.createOscillator();
         var gain = audioCtx.createGain();
         osc.type = p.type;
-        osc.frequency.setValueAtTime(p.freq, now + p.start);
-        gain.gain.setValueAtTime(p.amp, now + p.start);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + p.start + p.decay);
+        osc.frequency.setValueAtTime(p.freq, startT);
+        gain.gain.setValueAtTime(p.amp, startT);
+        gain.gain.exponentialRampToValueAtTime(0.001, startT + p.decay);
         osc.connect(gain);
         gain.connect(masterGain);
-        osc.start(now + p.start);
-        osc.stop(now + p.start + p.decay + 0.02);
+        osc.start(startT);
+        osc.stop(startT + p.decay + 0.02);
       }
     }
 
     function playChatBellSound() {
       try {
-        if (navigator && typeof navigator.vibrate === 'function') {
-          navigator.vibrate([220, 100, 260]);
+        if (typeof navigator !== 'undefined' && navigator.vibrate) {
+          navigator.vibrate([220, 100, 220]);
         }
-      } catch (vErr) {}
+      } catch (e) {}
 
       var playedViaHtmlAudio = false;
       try {
-        var audioEl = getSharedBellAudioElement();
-        if (audioEl) {
-          audioEl.volume = 1.0;
-          audioEl.currentTime = 0;
-          var playPromise = audioEl.play();
+        var aud = getFallbackBellAudio();
+        if (aud) {
+          aud.volume = 1.0;
+          aud.currentTime = 0;
+          var playPromise = aud.play();
           if (playPromise && typeof playPromise.then === 'function') {
             playPromise.then(function() {
               pendingBellAlert = false;
@@ -2328,21 +2322,25 @@
           }
           playedViaHtmlAudio = true;
         }
-      } catch (aErr) {}
+      } catch (e) {}
 
       try {
-        var ctx = getAudioContext();
-        if (!ctx) return;
-        if (ctx.state === 'suspended') {
-          ctx.resume().then(function() {
+        var bellCtx = getAudioContext();
+        if (!bellCtx) {
+          if (!playedViaHtmlAudio) pendingBellAlert = true;
+          return;
+        }
+
+        if (bellCtx.state === 'suspended') {
+          bellCtx.resume().then(function() {
             pendingBellAlert = false;
-            synthesizeChatBell(ctx);
+            synthesizeChatBell(bellCtx);
           }).catch(function() {
             if (!playedViaHtmlAudio) pendingBellAlert = true;
           });
         } else {
           pendingBellAlert = false;
-          synthesizeChatBell(ctx);
+          synthesizeChatBell(bellCtx);
         }
       } catch (e) {
         if (!playedViaHtmlAudio) pendingBellAlert = true;
@@ -2630,8 +2628,8 @@
 
         if (currentCount > prevCount) {
           var lastMsg = msgs[currentCount - 1];
-          var adminPanelEl = document.getElementById('screen-admin-panel');
-          var isAdminView = (localStorage.getItem('porkys_admin_session') === 'true') || (adminPanelEl && !adminPanelEl.classList.contains('hidden'));
+          var adminScreenEl = document.getElementById('screen-admin-panel');
+          var isAdminView = (localStorage.getItem('porkys_admin_session') === 'true') || (adminScreenEl && !adminScreenEl.classList.contains('hidden'));
           var isTargetClient = !!(activeUser && activeUser.cedula && activeUser.cedula.trim().toUpperCase() === cedKey);
 
           if (lastMsg && lastMsg.sender === 'client' && isAdminView) {
@@ -2642,6 +2640,8 @@
             shouldPlay = true;
             alertTitle = '🔔 Nuevo mensaje de chat — Porkys C.A';
             alertBody = clientLabel + ': ' + (lastMsg.text || 'Nuevo mensaje');
+            var preBox = document.getElementById('box-pre-chats');
+            if (preBox) preBox.classList.remove('hidden');
           } else if (lastMsg && lastMsg.sender === 'admin' && isTargetClient) {
             shouldPlay = true;
             alertTitle = '🔔 Respuesta del Comercio — Porkys C.A';
@@ -2690,8 +2690,8 @@
 
         if (currentCount > prevCount) {
           var lastMsg = msgs[currentCount - 1];
-          var adminPanelEl2 = document.getElementById('screen-admin-panel');
-          var isAdminView = (localStorage.getItem('porkys_admin_session') === 'true') || (adminPanelEl2 && !adminPanelEl2.classList.contains('hidden'));
+          var adminScreenEl = document.getElementById('screen-admin-panel');
+          var isAdminView = (localStorage.getItem('porkys_admin_session') === 'true') || (adminScreenEl && !adminScreenEl.classList.contains('hidden'));
           var isClientView = !!(activeUser && activeUser.cedula && ord.client && ord.client.cedula &&
             ord.client.cedula.trim().toUpperCase() === activeUser.cedula.trim().toUpperCase());
 
@@ -4110,7 +4110,7 @@
 
         var orderClientName = getClientDisplayName(ord.client || activeUser);
 
-        multiHtml += '<div style="background:white; padding:8px; border-radius:6px; margin-bottom:6px; border:1px solid #ddd;"><p><strong>Pedido #' + (k+1) + ':</strong> ' + (itemsArray.join(', ') || 'Productos varios') + '</p><p><small>Ref: ' + escapeHtml(ord.ref || 'S/R') + ' | Monto: ' + formatBsCurrency(ord.amountBs || 0) + ' Bs.</small></p><span class="status-badge ' + escapeHtml(ord.status) + '" style="margin-top:4px; display:inline-block; font-size:0.78rem; font-weight:800; padding: 5px 10px; border-radius: 6px; ' + (statusBadgeStyleMap[ord.status || 'pending'] || statusBadgeStyleMap.pending) + '">Estatus: ' + statusText + '</span>';
+        multiHtml += '<div style="background:white; padding:8px; border-radius:6px; margin-bottom:6px; border:1px solid #ddd;"><p><strong>Pedido #' + (k+1) + ':</strong> ' + (itemsArray.join(', ') || 'Productos varios') + '</p><p><small>Ref: ' + escapeHtml(ord.ref || 'S/R') + ' | Monto: ' + formatBsCurrency(ord.amountBs || 0) + ' Bs.</small></p><span class="status-badge ' + escapeHtml(ord.status) + '" style="margin-top:4px; display:inline-block; font-size:0.78rem; font-weight:800; padding: 5px 10px; border-radius: 6px; ' + (clientStatusBadgeStylesMap[ord.status || 'pending'] || clientStatusBadgeStylesMap.pending) + '">Estatus: ' + statusText + '</span>';
 
         var messagesList = ord.messages || [];
         var cBoxId = 'client-chat-box-' + ord.id;
@@ -4723,8 +4723,8 @@
 
         var currentSt = ord.status || 'pending';
         var currentStLabel = statusLabelsMap[currentSt] || '⏳ Esperando Aceptación';
-        var currentStBtnClass = statusBtnClassMap[currentSt] || 'btn-warning';
-        var statusTapBtn = '<button type="button" class="btn btn-sm ' + currentStBtnClass + '" style="margin-top:0; font-weight:800; transition: all 0.2s ease;" title="Toca para avanzar al siguiente estado" onclick="cycleOrderStatus(' + ord.id + ')">' + escapeHtml(currentStLabel) + ' ↻</button>';
+        var currentStStyle = statusButtonStylesMap[currentSt] || statusButtonStylesMap.pending;
+        var statusTapBtn = '<button type="button" class="btn btn-sm" style="margin-top:0; font-weight:800; padding: 5px 10px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.15); ' + currentStStyle + '" title="Toca para cambiar al siguiente estado" onclick="cycleOrderStatus(' + ord.id + ')">' + escapeHtml(currentStLabel) + ' ↻</button>';
 
         var archiveBtnLabel = ord.archived ? '📤 Restaurar' : '🗄️ Archivar';
         var archiveTag = ord.archived ? ' <span class="archived-badge">Archivado</span>' : '';
@@ -4770,10 +4770,34 @@
 
     function zoomReceipt(orderId) {
       var ord = null;
-      for (var i = 0; i < allOrdersList.length; i++) if (allOrdersList[i].id === orderId) { ord = allOrdersList[i]; break; }
-      if (!ord || !ord.receiptBase64) return;
-      document.getElementById('zoomed-receipt-img').src = ord.receiptBase64;
-      document.getElementById('receipt-zoom-modal').classList.remove('hidden');
+      var targetIdStr = String(orderId);
+      for (var i = 0; i < allOrdersList.length; i++) {
+        if (String(allOrdersList[i].id) === targetIdStr || String(allOrdersList[i].firestoreId) === targetIdStr) {
+          ord = allOrdersList[i];
+          break;
+        }
+      }
+      if (!ord) {
+        showAlert('No se encontró el pedido para mostrar el capture.', 'error');
+        return;
+      }
+      var receiptSrc = ord.receiptBase64 || ord.receiptUrl || '';
+      if (!receiptSrc) {
+        showAlert('Este pedido no tiene capture adjunto.', 'error');
+        return;
+      }
+      var imgEl = document.getElementById('zoomed-receipt-img');
+      var modalEl = document.getElementById('receipt-zoom-modal');
+      if (imgEl) {
+        imgEl.onload = null;
+        imgEl.onerror = function() {
+          showAlert('No se pudo cargar la imagen del capture.', 'error');
+        };
+        imgEl.src = receiptSrc;
+      }
+      if (modalEl) {
+        modalEl.classList.remove('hidden');
+      }
     }
 
     function closeReceiptZoom() { document.getElementById('receipt-zoom-modal').classList.add('hidden'); }
