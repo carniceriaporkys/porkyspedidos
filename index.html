@@ -1077,10 +1077,14 @@
           </div>
 
           <div style="background: #fff8e7; border: 1px solid #ffeaa7; padding: 10px; border-radius: 8px; margin-top: 10px; font-size: 0.85rem;">
-            <p style="color: var(--pink-accent); font-weight: bold; margin-bottom: 4px;">📍 Datos de Pago Móvil — <strong>Porkys C.A</strong></p>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
+              <p style="color: var(--pink-accent); font-weight: bold; margin: 0;">📍 Datos de Pago Móvil — <strong>Porkys C.A</strong></p>
+              <button type="button" id="btn-copiar-pago-movil" class="btn btn-sm btn-primary" style="margin-top: 0; padding: 4px 10px; font-size: 0.76rem;" onclick="copiarDatosPagoMovil()">📋 Copiar Datos</button>
+            </div>
             <p><strong>🏦 Bancos del Comercio:</strong> <span id="display-store-banks">Cargando bancos...</span></p>
             <p><strong>🆔 Cédula / RIF:</strong> <span id="display-store-rif">22884330</span></p>
             <p><strong>📞 Teléfono:</strong> <span id="display-store-phone">04140501220</span></p>
+            <div id="feedback-copiar-pago-movil" style="font-size: 0.76rem; color: #155724; font-weight: 700; margin-top: 4px;"></div>
           </div>
 
           <div id="cashea-info-box" class="hidden" style="background: #f0fff8; border: 1.5px solid #2ed573; padding: 10px; border-radius: 8px; margin-top: 10px; font-size: 0.85rem;">
@@ -1103,9 +1107,10 @@
             </div>
             <div class="form-group">
               <label>Monto transferido o abonado (Bs.):</label>
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <input type="text" id="pay-amount" placeholder="Ej: 13.134,76" oninput="formatAmountInput(this)" style="flex: 1;" required>
-                <strong style="background: #eccc68; padding: 8px 12px; border-radius: 8px; color: #2f3542; font-size: 0.82rem; white-space: nowrap;" id="pay-ref-hint">Ref a pagar: 0,00 Bs.</strong>
+              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                <input type="text" id="pay-amount" placeholder="Ej: 13.134,76" oninput="formatAmountInput(this)" style="flex: 1; min-width: 120px;" required>
+                <strong style="background: #eccc68; padding: 8px 10px; border-radius: 8px; color: #2f3542; font-size: 0.8rem; white-space: nowrap;" id="pay-ref-hint">Ref a pagar: 0,00 Bs.</strong>
+                <button type="button" id="btn-copiar-monto-bs" class="btn btn-sm btn-warning" style="margin-top: 0; padding: 7px 9px; font-size: 0.75rem; white-space: nowrap;" onclick="copiarMontoExactoBs()">⚡ Copiar Bs.</button>
               </div>
             </div>
             <div class="form-group">
@@ -1141,7 +1146,7 @@
     </section>
 
     <section id="screen-login-admin" class="screen hidden">
-      <h2>Acceso a Comercio</h2>
+      <h2>Acceso a Comercio (Firebase Auth)</h2>
       <form id="form-login-admin" onsubmit="handleLoginAdmin(event)">
         <div class="form-group">
           <label for="admin-email">Correo de Administrador:</label>
@@ -4123,6 +4128,82 @@
       totalPriceElem.textContent = '$' + finalTotalUsd.toFixed(2);
       totalBsElem.textContent = formatBsCurrency(exactTotalBs) + ' Bs.';
       updatePayRefHint(exactTotalBs);
+    }
+
+
+    function copiarTextoAlPortapapeles(texto, onDone) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texto).then(function() {
+          if (onDone) onDone(true);
+        }).catch(function() {
+          copiarFallbackPortapapeles(texto, onDone);
+        });
+      } else {
+        copiarFallbackPortapapeles(texto, onDone);
+      }
+    }
+
+    function copiarFallbackPortapapeles(texto, onDone) {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = texto;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (onDone) onDone(!!ok);
+      } catch (e) {
+        if (onDone) onDone(false);
+      }
+    }
+
+    function copiarDatosPagoMovil() {
+      var bancosTxt = (Array.isArray(storeReceiverBanks) && storeReceiverBanks.length)
+        ? storeReceiverBanks.join(' / ')
+        : (document.getElementById('display-store-banks') ? document.getElementById('display-store-banks').textContent : '');
+      var rifTxt = storeRif || (document.getElementById('display-store-rif') ? document.getElementById('display-store-rif').textContent : '22884330');
+      var telTxt = storePhone || (document.getElementById('display-store-phone') ? document.getElementById('display-store-phone').textContent : '04140501220');
+
+      var resumen =
+        'Pago Móvil - Porkys C.A\n' +
+        'Bancos: ' + bancosTxt + '\n' +
+        'Cédula / RIF: ' + rifTxt + '\n' +
+        'Teléfono: ' + telTxt;
+
+      var fb = document.getElementById('feedback-copiar-pago-movil');
+      copiarTextoAlPortapapeles(resumen, function(ok) {
+        if (fb) {
+          fb.style.color = ok ? '#155724' : '#721c24';
+          fb.textContent = ok
+            ? '✅ ¡Datos de Pago Móvil de Porkys C.A copiados al portapapeles!'
+            : '⚠️ No se pudo copiar automáticamente.';
+          setTimeout(function() { fb.textContent = ''; }, 2500);
+        }
+        showAlert(ok ? 'Datos de Pago Móvil copiados.' : 'No se pudo copiar los datos.', ok ? 'success' : 'error');
+      });
+    }
+
+    function copiarMontoExactoBs() {
+      var subtotal = 0;
+      for (var i = 0; i < currentCart.length; i++) {
+        subtotal += (currentCart[i].price || 0) * (currentCart[i].qty || 0);
+      }
+      var totalBsNum = (subtotal + DELIVERY_COST_USD) * exchangeRate;
+      var montoFormateado = formatBsCurrency(totalBsNum);
+
+      var payAmountInput = document.getElementById('pay-amount');
+      if (payAmountInput && totalBsNum > 0) {
+        payAmountInput.value = montoFormateado;
+      }
+
+      copiarTextoAlPortapapeles(montoFormateado, function(ok) {
+        showAlert(
+          ok ? ('Monto exacto copiado: ' + montoFormateado + ' Bs.') : 'No se pudo copiar el monto.',
+          ok ? 'success' : 'error'
+        );
+      });
     }
 
     function updatePayRefHint(val) {
