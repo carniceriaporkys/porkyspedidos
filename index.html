@@ -652,6 +652,16 @@
     }
 
     .admin-tier-badge-sm { display: inline-flex; align-items: center; gap: 4px; font-size: 0.68rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+
+    .client-direct-msg-banner {
+      background: linear-gradient(135deg, #fff0f5 0%, #fff8d6 100%);
+      border: 2px solid #ff4757;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 6px 18px rgba(255, 71, 87, 0.16);
+      position: relative;
+    }
   </style>
 </head>
 <body>
@@ -939,6 +949,14 @@
 
       <div id="store-open-catalog-view">
         <h2>Catálogo de Productos</h2>
+
+        <div id="client-direct-msg-banner" class="client-direct-msg-banner hidden">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+            <strong style="color:var(--pink-accent); font-size:0.9rem;">🎁 Mensaje Especial para Ti</strong>
+            <button type="button" class="btn btn-sm btn-back" style="margin-top:0; padding:2px 8px; font-size:0.72rem;" onclick="dismissClientDirectMessage()">✖ Cerrar</button>
+          </div>
+          <p id="client-direct-msg-text" style="font-size:0.86rem; color:var(--text-dark); font-weight:700; white-space:pre-line; line-height:1.35; margin:0;"></p>
+        </div>
 
         <div id="client-loyalty-card" class="loyalty-card">
           <div class="loyalty-top-row">
@@ -2986,6 +3004,7 @@
         updateDailyOffersUI();
         updateCasheaUI();
         renderClientLoyaltyCard();
+        renderClientDirectMessageBanner();
         showOrderStatusUI();
       }
     }
@@ -3141,6 +3160,7 @@
         renderAdminPreChats();
         renderAdminOrders();
         renderClientLoyaltyCard();
+        renderClientDirectMessageBanner();
         renderClientHistory();
         restoreSavedSession();
       });
@@ -3479,6 +3499,7 @@
         updateDailyOffersUI();
         updateCasheaUI();
         renderClientLoyaltyCard();
+        renderClientDirectMessageBanner();
         renderCatalog();
         renderClientPreChat();
       }
@@ -3793,6 +3814,7 @@
           updateDailyOffersUI();
           updateCasheaUI();
           renderClientLoyaltyCard();
+          renderClientDirectMessageBanner();
           showWelcomeModal(user.nombre + ' ' + user.apellido, false);
         } else {
           showAlert('Cédula o contraseña incorrectos.', 'error');
@@ -4316,7 +4338,7 @@
           if ((p.category || '').toLowerCase() !== currentAdminInventoryCategoryFilter.toLowerCase()) continue;
         }
         var stockVal = typeof p.stock === 'number' ? p.stock : 0, unidad = p.unit || 'Gr';
-        html += '<div class="admin-price-row" style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #eee;"><span style="font-size:0.85rem;"><strong>' + escapeHtml(p.name) + '</strong> <small>(' + escapeHtml(unidad) + ')</small></span><div style="display:flex; align-items:center; gap:6px;"><input type="number" step="any" id="inv-stock-' + p.id + '" value="' + stockVal + '" style="width:70px; padding:4px; border:1px solid #ccc; border-radius:4px;"><button type="button" class="btn btn-sm btn-success" onclick="updateProductStock(' + p.id + ')">✔</button></div></div>';
+        html += '<div class="admin-price-row" style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #eee;"><span style="font-size:0.85rem;"><strong>' + escapeHtml(p.name) + '</strong> <small>(' + escapeHtml(unidad) + ')</small></span><div style="display:flex; align-items:center; gap:6px;"><input type="number" step="any" id="inv-stock-' + p.id + '" value="' + stockVal + '" onchange="updateProductStock(' + p.id + ')" style="width:76px; padding:4px 6px; border:1.5px solid #eccc68; border-radius:6px; font-weight:700;"></div></div>';
       }
       if (html === '') html = '<p style="font-size:0.82rem; color:var(--text-muted); padding:6px 0;">No hay productos que coincidan en esta categoría/búsqueda.</p>';
       container.innerHTML = html;
@@ -4336,8 +4358,7 @@
       }
       saveCatalogToFirebase();
       renderCatalog();
-      renderAdminInventoryEditor();
-      showAlert('Stock actualizado.', 'success');
+      showAlert('Stock guardado automáticamente.', 'success');
     }
 
     function renderAdminPriceEditor() {
@@ -4354,7 +4375,7 @@
           if ((p.category || '').toLowerCase() !== currentAdminCategoryFilter.toLowerCase()) continue;
         }
         var unidad = p.unit || 'Gr', bsVal = formatBsCurrency((p.price || 0) * exchangeRate);
-        html += '<div class="admin-price-row" style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #eee; gap:4px;"><span style="font-size:0.83rem; flex:1;"><strong>' + escapeHtml(p.name) + '</strong> <small>(' + escapeHtml(unidad) + ')</small></span><div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap; justify-content:flex-end;"><span>$</span><input type="number" step="0.01" id="admin-price-' + p.id + '" value="' + (p.price || 0) + '" style="width:62px; padding:4px; border:1px solid #ccc; border-radius:4px;"><span id="admin-bs-' + p.id + '" style="font-size:0.75rem; color:var(--text-muted); min-width:58px;">' + bsVal + ' Bs</span><button type="button" class="btn btn-sm btn-success" title="Guardar precio" onclick="updateProductPrice(' + p.id + ')">✔</button><button type="button" class="btn btn-sm btn-info" title="Editar producto" onclick="openEditProductModal(' + p.id + ')">✏️</button><button type="button" class="btn btn-sm btn-danger" title="Eliminar producto" onclick="deleteProduct(' + p.id + ')">🗑️</button></div></div>';
+        html += '<div class="admin-price-row" style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #eee; gap:4px;"><span style="font-size:0.83rem; flex:1;"><strong>' + escapeHtml(p.name) + '</strong> <small>(' + escapeHtml(unidad) + ')</small></span><div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap; justify-content:flex-end;"><span>$</span><input type="number" step="0.01" id="admin-price-' + p.id + '" value="' + (p.price || 0) + '" onchange="updateProductPrice(' + p.id + ')" style="width:68px; padding:4px 6px; border:1.5px solid #eccc68; border-radius:6px; font-weight:700;"><span id="admin-bs-' + p.id + '" style="font-size:0.75rem; color:var(--text-muted); min-width:58px;">' + bsVal + ' Bs</span><button type="button" class="btn btn-sm btn-info" title="Editar producto" onclick="openEditProductModal(' + p.id + ')">✏️</button><button type="button" class="btn btn-sm btn-danger" title="Eliminar producto" onclick="deleteProduct(' + p.id + ')">🗑️</button></div></div>';
       }
       if (html === '') html = '<p style="font-size:0.82rem; color:var(--text-muted); padding:6px 0;">No hay productos que coincidan en esta categoría/búsqueda.</p>';
       container.innerHTML = html;
@@ -4365,9 +4386,25 @@
       if (!input) return;
       var newPrice = parseFloat(input.value);
       if (isNaN(newPrice) || newPrice <= 0) { showAlert('Ingrese un precio válido.', 'error'); return; }
+      var prodName = '';
+      var prevPrice = 0;
       for (var i = 0; i < catalogProducts.length; i++) {
         if (catalogProducts[i].id === productId) {
-          catalogProducts[i].price = newPrice;
+          prodName = catalogProducts[i].name || 'Producto';
+          prevPrice = catalogProducts[i].price || 0;
+          break;
+        }
+      }
+      if (newPrice > 50) {
+        var confirmarAlto = confirm('⚠️ ALERTA DE PRECIO ALTO:\nEl precio individual de "' + prodName + '" es $' + newPrice.toFixed(2) + ' (supera los $50.00).\n\n¿Deseas confirmar y guardar este precio?');
+        if (!confirmarAlto) {
+          input.value = prevPrice;
+          return;
+        }
+      }
+      for (var j = 0; j < catalogProducts.length; j++) {
+        if (catalogProducts[j].id === productId) {
+          catalogProducts[j].price = newPrice;
           var bsSpan = document.getElementById('admin-bs-' + productId);
           if (bsSpan) bsSpan.textContent = formatBsCurrency(newPrice * exchangeRate) + ' Bs';
           break;
@@ -4375,7 +4412,7 @@
       }
       saveCatalogToFirebase();
       renderCatalog();
-      showAlert('Precio actualizado.', 'success');
+      showAlert('Precio guardado automáticamente.', 'success');
     }
 
     function openEditProductModal(productId) {
@@ -4483,6 +4520,8 @@
     }
 
     function renderAdminClientsList() {
+      var activeEl = document.activeElement;
+      if (activeEl && activeEl.id && activeEl.id.indexOf('admin-client-msg-') === 0) return;
       var container = document.getElementById('admin-clients-list'), summaryEl = document.getElementById('admin-clients-results-summary');
       if (!container) return;
       var searchInput = document.getElementById('admin-client-search');
@@ -4519,12 +4558,140 @@
         var rankBadgeHtml = '<span class="recent-rank-badge">#' + (i + 1) + '</span>';
         var tierBadgeHtml = '<span class="admin-tier-badge-sm ' + loyaltyInfo.currentTier.cssClass + '">' + loyaltyInfo.currentTier.icon + ' ' + loyaltyInfo.currentTier.shortLabel + ' (' + deliveredCount + ')</span>';
 
-        html += '<div style="background:#f8f9fa; padding:8px; border-radius:8px; margin-bottom:6px; border:1px solid #ddd; font-size:0.82rem;"><div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px; flex-wrap:wrap;"><div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">' + rankBadgeHtml + ' <strong>' + escapeHtml(c.nombre || '') + ' ' + escapeHtml(c.apellido || '') + '</strong> (' + escapeHtml(c.cedula || '') + ') ' + newBadgeHtml + ' ' + tierBadgeHtml + '</div><span class="client-reg-date">🗓️ ' + escapeHtml(regDateStr) + '</span></div><p style="margin-top:4px;"><strong>📞 Teléfono:</strong> ' + escapeHtml(c.telefono || 'N/A') + '</p><p><strong>📍 Dirección:</strong> ' + escapeHtml(c.direccion || 'N/A') + '</p><button type="button" class="btn btn-sm btn-danger" style="margin-top:4px;" onclick="openDeleteClientModal(\'' + escapeHtml(c.cedula || '') + '\', \'' + escapeHtml(c.nombre || '') + ' ' + escapeHtml(c.apellido || '') + '\')">🗑️ Eliminar Cuenta</button></div>';
+        var clientPass = c.password || '';
+        var clientDirectMsg = c.directMessage || '';
+        var cleanCedEsc = escapeHtml(c.cedula || '');
+        var fullNameEsc = escapeHtml((c.nombre || '') + ' ' + (c.apellido || ''));
+        html += '<div style="background:#f8f9fa; padding:8px; border-radius:8px; margin-bottom:6px; border:1px solid #ddd; font-size:0.82rem;">' +
+          '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px; flex-wrap:wrap;">' +
+            '<div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">' + rankBadgeHtml + ' <strong>' + fullNameEsc + '</strong> (' + cleanCedEsc + ') ' + newBadgeHtml + ' ' + tierBadgeHtml + '</div>' +
+            '<span class="client-reg-date">🗓️ ' + escapeHtml(regDateStr) + '</span>' +
+          '</div>' +
+          '<p style="margin-top:4px;"><strong>📞 Teléfono:</strong> ' + escapeHtml(c.telefono || 'N/A') + '</p>' +
+          '<p><strong>📍 Dirección:</strong> ' + escapeHtml(c.direccion || 'N/A') + '</p>' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; background:#fff; border:1px solid #eccc68; border-radius:6px; padding:5px 8px; margin-top:5px;">' +
+            '<span>🔑 <strong>Clave de inicio:</strong> <code style="background:#fff8e7; padding:2px 6px; border-radius:4px; font-weight:800; color:#2f3542;">' + escapeHtml(clientPass) + '</code></span>' +
+            '<button type="button" class="btn btn-sm btn-warning" style="margin-top:0; padding:3px 8px; font-size:0.75rem;" onclick="resetClientPassword(\'' + cleanCedEsc + '\')">🔄 Reiniciar a 123456</button>' +
+          '</div>' +
+          '<div style="background:#fff9fb; border:1px solid #ffd6de; border-radius:6px; padding:6px 8px; margin-top:5px;">' +
+            '<label style="display:block; font-size:0.76rem; font-weight:700; color:var(--pink-accent); margin-bottom:4px;">💌 Mensaje personal al iniciar sesión:</label>' +
+            '<div style="display:flex; gap:5px; align-items:center;">' +
+              '<input type="text" id="admin-client-msg-' + cleanCedEsc + '" value="' + escapeHtml(clientDirectMsg) + '" placeholder="Ej: Hola ' + escapeHtml(c.nombre || '') + ', ¡sorpresa! Te has ganado algo..." style="flex:1; padding:5px 8px; border:1px solid #ccc; border-radius:6px; font-size:0.79rem; background:#fff;">' +
+              '<button type="button" class="btn btn-sm btn-primary" style="margin-top:0; padding:5px 9px; font-size:0.75rem;" onclick="sendDirectMessageToClient(\'' + cleanCedEsc + '\')">📩 Enviar</button>' +
+              (clientDirectMsg ? '<button type="button" class="btn btn-sm btn-back" style="margin-top:0; padding:5px 7px; font-size:0.75rem;" title="Quitar mensaje" onclick="clearDirectMessageForClient(\'' + cleanCedEsc + '\')">✖</button>' : '') +
+            '</div>' +
+          '</div>' +
+          '<button type="button" class="btn btn-sm btn-danger" style="margin-top:6px;" onclick="openDeleteClientModal(\'' + cleanCedEsc + '\', \'' + fullNameEsc + '\')">🗑️ Eliminar Cuenta</button>' +
+        '</div>';
       }
 
       if (summaryEl) summaryEl.textContent = 'Mostrando ' + matchedCount + ' de ' + keys.length + ' clientes registrados (del más reciente al más antiguo).';
       if (html === '') html = '<p style="font-size:0.83rem; color:var(--text-muted); text-align:center; padding:8px;">No se encontraron clientes con ese filtro.</p>';
       container.innerHTML = html;
+    }
+
+    function resetClientPassword(cedula) {
+      if (!cedula) return;
+      var cleanCed = cedula.trim().toUpperCase();
+      var client = registeredClients[cleanCed];
+      if (!client) return;
+      if (!confirm('¿Reiniciar la contraseña de ' + (client.nombre || '') + ' ' + (client.apellido || '') + ' (' + cleanCed + ') a 123456?')) return;
+
+      client.password = '123456';
+      renderAdminClientsList();
+
+      if (window.db && window.firebaseCollections) {
+        var db = window.db, fc = window.firebaseCollections;
+        fc.setDoc(fc.doc(db, 'clients', cleanCed), { password: '123456' }, { merge: true }).then(function() {
+          showAlert('Contraseña reiniciada a 123456 para ' + cleanCed + '.', 'success');
+        }).catch(function() {
+          showAlert('Error al actualizar la contraseña en la nube.', 'error');
+        });
+      } else {
+        showAlert('Contraseña reiniciada a 123456.', 'success');
+      }
+    }
+
+    function sendDirectMessageToClient(cedula) {
+      if (!cedula) return;
+      var cleanCed = cedula.trim().toUpperCase();
+      var client = registeredClients[cleanCed];
+      if (!client) return;
+      var input = document.getElementById('admin-client-msg-' + cleanCed);
+      if (!input) return;
+      var msgText = input.value.trim();
+      if (!msgText) {
+        showAlert('Escribe un mensaje para el cliente antes de enviar.', 'error');
+        return;
+      }
+
+      client.directMessage = msgText;
+      client.directMessageAt = Date.now();
+      renderAdminClientsList();
+
+      if (window.db && window.firebaseCollections) {
+        var db = window.db, fc = window.firebaseCollections;
+        fc.setDoc(fc.doc(db, 'clients', cleanCed), {
+          directMessage: msgText,
+          directMessageAt: client.directMessageAt
+        }, { merge: true }).then(function() {
+          showAlert('Mensaje guardado para ' + (client.nombre || cleanCed) + '. Lo verá al iniciar sesión.', 'success');
+        }).catch(function() {
+          showAlert('Error al guardar el mensaje en la nube.', 'error');
+        });
+      } else {
+        showAlert('Mensaje enviado al cliente.', 'success');
+      }
+    }
+
+    function clearDirectMessageForClient(cedula) {
+      if (!cedula) return;
+      var cleanCed = cedula.trim().toUpperCase();
+      var client = registeredClients[cleanCed];
+      if (!client) return;
+
+      client.directMessage = '';
+      renderAdminClientsList();
+
+      if (window.db && window.firebaseCollections) {
+        var db = window.db, fc = window.firebaseCollections;
+        fc.setDoc(fc.doc(db, 'clients', cleanCed), { directMessage: '' }, { merge: true }).then(function() {
+          showAlert('Mensaje personal retirado.', 'success');
+        }).catch(function() {});
+      }
+    }
+
+    function renderClientDirectMessageBanner() {
+      var banner = document.getElementById('client-direct-msg-banner');
+      var textEl = document.getElementById('client-direct-msg-text');
+      if (!banner || !textEl) return;
+
+      if (!activeUser || !activeUser.cedula) {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      var msg = (activeUser.directMessage || '').trim();
+      if (msg) {
+        textEl.textContent = msg;
+        banner.classList.remove('hidden');
+      } else {
+        textEl.textContent = '';
+        banner.classList.add('hidden');
+      }
+    }
+
+    function dismissClientDirectMessage() {
+      var banner = document.getElementById('client-direct-msg-banner');
+      if (banner) banner.classList.add('hidden');
+      if (!activeUser || !activeUser.cedula) return;
+      var cleanCed = activeUser.cedula.trim().toUpperCase();
+      activeUser.directMessage = '';
+      if (registeredClients[cleanCed]) registeredClients[cleanCed].directMessage = '';
+      if (window.db && window.firebaseCollections) {
+        var db = window.db, fc = window.firebaseCollections;
+        fc.setDoc(fc.doc(db, 'clients', cleanCed), { directMessage: '' }, { merge: true }).catch(function(){});
+      }
     }
 
     var pendingDeleteClientCedula = null;
