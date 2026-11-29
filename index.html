@@ -1598,6 +1598,7 @@
     var currentReceiptBase64 = null;
     var notificationSoundType = 'cash';
     var sharedAudioCtx = null;
+    var pendingBellAlert = false;
     var welcomeModalTimer = null;
     var farewellModalTimer = null;
     var swRegistration = null;
@@ -1831,8 +1832,8 @@
     var preOrderChatsMap = {};
     var prevPreChatCounts = {};
     var prevOrderChatCounts = {};
-    var isInitialPreChatLoad = true;
-    var isInitialOrderChatLoad = true;
+    var hasLoadedInitialPreChats = false;
+    var hasLoadedInitialOrders = false;
 
     var chatLastSignatures = {};
     var chatHasUnreadBelow = {};
@@ -2135,13 +2136,26 @@
       return sharedAudioCtx;
     }
 
+    function flushPendingBellIfReady() {
+      if (!pendingBellAlert) return;
+      var ctx = getAudioContext();
+      if (ctx && ctx.state === 'running') {
+        pendingBellAlert = false;
+        synthesizeChatBell(ctx);
+      }
+    }
+
     function unlockChatAudio() {
       try {
         var ctx = getAudioContext();
         if (!ctx) return Promise.resolve(false);
         if (ctx.state === 'suspended') {
-          return ctx.resume().then(function() { return true; }).catch(function() { return false; });
+          return ctx.resume().then(function() {
+            flushPendingBellIfReady();
+            return true;
+          }).catch(function() { return false; });
         }
+        flushPendingBellIfReady();
         return Promise.resolve(true);
       } catch (e) {
         return Promise.resolve(false);
@@ -2150,7 +2164,7 @@
 
     function bindGlobalAudioUnlock() {
       if (typeof document === 'undefined') return;
-      var events = ['pointerdown', 'touchstart', 'keydown'];
+      var events = ['pointerdown', 'touchstart', 'keydown', 'click'];
       var handler = function() { unlockChatAudio(); };
       for (var i = 0; i < events.length; i++) {
         document.addEventListener(events[i], handler, { passive: true });
@@ -2190,13 +2204,19 @@
         var audioCtx = getAudioContext();
         if (!audioCtx) return;
 
-        if (audioCtx.state === 'suspended') {
-          audioCtx.resume().then(function() {
-            synthesizeChatBell(audioCtx);
-          }).catch(function() {});
-        } else {
+        if (audioCtx.state === 'running') {
+          pendingBellAlert = false;
           synthesizeChatBell(audioCtx);
+          return;
         }
+
+        pendingBellAlert = true;
+        audioCtx.resume().then(function() {
+          if (audioCtx.state === 'running') {
+            pendingBellAlert = false;
+            synthesizeChatBell(audioCtx);
+          }
+        }).catch(function() {});
       } catch (e) {}
     }
 
@@ -2435,63 +2455,129 @@
       showAlert('Información de Cashea actualizada en vivo.', 'success');
     }
 
-    // Corrección: permite que suene desde el primer mensaje de un hilo nuevo en consulta previa
-    function notifyIncomingPreChatIfNeeded(clientCedula, messagesList) {
-      var currentCount = Array.isArray(messagesList) ? messagesList.length : 0;
-      var prevCount = prevPreChatCounts[clientCedula];
-      var effectivePrev = (typeof prevCount === 'number') ? prevCount : 0;
-
-      if (!isInitialPreChatLoad && currentCount > effectivePrev) {
-        var lastMsg = messagesList[currentCount - 1];
-        var isAdminView = localStorage.getItem('porkys_admin_session') === 'true';
-        var isTargetClient = !!(activeUser && activeUser.cedula && activeUser.cedula.trim().toUpperCase() === clientCedula);
-
-        if (lastMsg && lastMsg.sender === 'client' && isAdminView) {
-          var clientObj = registeredClients[clientCedula];
-          var clientLabel = clientObj
-            ? (clientObj.nombre + ' ' + clientObj.apellido + ' (' + clientCedula + ')')
-            : clientCedula;
-          playChatBellSound();
-          triggerSystemNotification('🔔 Nuevo mensaje de chat — Porkys C.A', clientLabel + ': ' + (lastMsg.text || 'Nuevo mensaje'));
-        } else if (lastMsg && lastMsg.sender === 'admin' && isTargetClient) {
-          playChatBellSound();
-          triggerSystemNotification('🔔 Respuesta del Comercio — Porkys C.A', 'Comercio: ' + (lastMsg.text || 'Nuevo mensaje'));
-        }
-      }
-
-      prevPreChatCounts[clientCedula] = currentCount;
+    function shouldRingForMessage(lastMsg) {
+      if (!lastMsg || !lastMsg.sender) return false;
+      var isAdminView = localStorage.getItem('porkys_admin_session') === 'true';
+      var isClientView = !!(activeUser && activeUser.cedula);
+      if (isAdminView && lastMsg.sender === 'client') return true;
+      if (isClientView && lastMsg.sender === 'admin') return true;
+      return false;
     }
 
-    // Corrección: permite que suene desde el primer mensaje entrante en el chat de pedido en ambos lados
-    function notifyIncomingOrderChatsIfNeeded(ordersArr) {
-      if (!Array.isArray(ordersArr)) return;
+    function processPreOrderChatsSnapshot(snapshotList) {
+      preOrderChatsMap = {};
+      var currentMap = {};
 
-      for (var i = 0; i < ordersArr.length; i++) {
-        var ord = ordersArr[i];
+      for (var i = 0; i < snapshotList.length; i++) {
+        var rawDoc = snapshotList[i];
+        var cedKey = (rawDoc.clientCedula || '').trim().toUpperCase();
+        if (!cedKey) continue;
+        rawDoc.clientCedula = cedKey;
+        var msgs = Array.isArray(rawDoc.messages) ? rawDoc.messages : [];
+        preOrderChatsMap[cedKey] = rawDoc;
+        currentMap[cedKey] = msgs;
+      }
+
+      if (!hasLoadedInitialPreChats) {
+        prevPreChatCounts = {};
+        Object.keys(currentMap).forEach(function(k) {
+          prevPreChatCounts[k] = currentMap[k].length;
+        });
+        hasLoadedInitialPreChats = true;
+        return;
+      }
+
+      var shouldPlay = false;
+      var alertTitle = '';
+      var alertBody = '';
+
+      Object.keys(currentMap).forEach(function(cedKey) {
+        var msgs = currentMap[cedKey];
+        var currentCount = msgs.length;
+        var prevCount = (typeof prevPreChatCounts[cedKey] === 'number') ? prevPreChatCounts[cedKey] : 0;
+
+        if (currentCount > prevCount) {
+          var lastMsg = msgs[currentCount - 1];
+          var isAdminView = localStorage.getItem('porkys_admin_session') === 'true';
+          var isTargetClient = !!(activeUser && activeUser.cedula && activeUser.cedula.trim().toUpperCase() === cedKey);
+
+          if (lastMsg && lastMsg.sender === 'client' && isAdminView) {
+            var clientObj = registeredClients[cedKey];
+            var clientLabel = clientObj
+              ? (clientObj.nombre + ' ' + clientObj.apellido + ' (' + cedKey + ')')
+              : cedKey;
+            shouldPlay = true;
+            alertTitle = '🔔 Nuevo mensaje de chat — Porkys C.A';
+            alertBody = clientLabel + ': ' + (lastMsg.text || 'Nuevo mensaje');
+          } else if (lastMsg && lastMsg.sender === 'admin' && isTargetClient) {
+            shouldPlay = true;
+            alertTitle = '🔔 Respuesta del Comercio — Porkys C.A';
+            alertBody = 'Comercio: ' + (lastMsg.text || 'Nuevo mensaje');
+          }
+        }
+        prevPreChatCounts[cedKey] = currentCount;
+      });
+
+      Object.keys(prevPreChatCounts).forEach(function(oldKey) {
+        if (!Object.prototype.hasOwnProperty.call(currentMap, oldKey)) {
+          delete prevPreChatCounts[oldKey];
+        }
+      });
+
+      if (shouldPlay) {
+        playChatBellSound();
+        if (alertTitle) triggerSystemNotification(alertTitle, alertBody);
+      }
+    }
+
+    function processOrdersSnapshot(ordersArr) {
+      if (!hasLoadedInitialOrders) {
+        prevOrderChatCounts = {};
+        for (var i = 0; i < ordersArr.length; i++) {
+          var o0 = ordersArr[i];
+          if (o0 && o0.id) {
+            prevOrderChatCounts[String(o0.id)] = Array.isArray(o0.messages) ? o0.messages.length : 0;
+          }
+        }
+        hasLoadedInitialOrders = true;
+        return;
+      }
+
+      var shouldPlay = false;
+      var alertTitle = '';
+      var alertBody = '';
+
+      for (var j = 0; j < ordersArr.length; j++) {
+        var ord = ordersArr[j];
         if (!ord || !ord.id) continue;
         var key = String(ord.id);
         var msgs = Array.isArray(ord.messages) ? ord.messages : [];
         var currentCount = msgs.length;
-        var prevCount = prevOrderChatCounts[key];
-        var effectivePrev = (typeof prevCount === 'number') ? prevCount : 0;
+        var prevCount = (typeof prevOrderChatCounts[key] === 'number') ? prevOrderChatCounts[key] : 0;
 
-        if (!isInitialOrderChatLoad && currentCount > effectivePrev) {
+        if (currentCount > prevCount) {
           var lastMsg = msgs[currentCount - 1];
           var isAdminView = localStorage.getItem('porkys_admin_session') === 'true';
           var isClientView = !!(activeUser && activeUser.cedula && ord.client && ord.client.cedula &&
             ord.client.cedula.trim().toUpperCase() === activeUser.cedula.trim().toUpperCase());
 
           if (lastMsg && lastMsg.sender === 'client' && isAdminView) {
-            playChatBellSound();
-            triggerSystemNotification('🔔 Mensaje en pedido — Porkys C.A', getClientDisplayName(ord.client) + ': ' + (lastMsg.text || 'Nuevo mensaje'));
+            shouldPlay = true;
+            alertTitle = '🔔 Mensaje en pedido — Porkys C.A';
+            alertBody = getClientDisplayName(ord.client) + ': ' + (lastMsg.text || 'Nuevo mensaje');
           } else if (lastMsg && lastMsg.sender === 'admin' && isClientView) {
-            playChatBellSound();
-            triggerSystemNotification('🔔 Respuesta en tu pedido — Porkys C.A', 'Comercio: ' + (lastMsg.text || 'Nuevo mensaje'));
+            shouldPlay = true;
+            alertTitle = '🔔 Respuesta en tu pedido — Porkys C.A';
+            alertBody = 'Comercio: ' + (lastMsg.text || 'Nuevo mensaje');
           }
         }
         prevOrderChatCounts[key] = currentCount;
       }
-      isInitialOrderChatLoad = false;
+
+      if (shouldPlay) {
+        playChatBellSound();
+        if (alertTitle) triggerSystemNotification(alertTitle, alertBody);
+      }
     }
 
     function sendPreOrderMessage(clientCedula, senderType) {
@@ -2832,24 +2918,21 @@
         });
 
         notifyIncomingOrdersIfNeeded(allOrdersList);
-        notifyIncomingOrderChatsIfNeeded(allOrdersList);
+        processOrdersSnapshot(allOrdersList);
         showOrderStatusUI();
         renderClientHistory();
         renderAdminOrders();
       });
 
       fc.onSnapshot(fc.collection(db, 'pre_order_chats'), function(snapshot) {
-        preOrderChatsMap = {};
+        var docsArr = [];
         snapshot.forEach(function(docSnap) {
-          var chatDoc = docSnap.data();
-          var cedKey = (chatDoc.clientCedula || docSnap.id || '').trim().toUpperCase();
-          if (!cedKey) return;
-          chatDoc.clientCedula = cedKey;
-          preOrderChatsMap[cedKey] = chatDoc;
-          notifyIncomingPreChatIfNeeded(cedKey, chatDoc.messages || []);
+          var chatDoc = docSnap.data() || {};
+          if (!chatDoc.clientCedula) chatDoc.clientCedula = docSnap.id;
+          docsArr.push(chatDoc);
         });
-        isInitialPreChatLoad = false;
 
+        processPreOrderChatsSnapshot(docsArr);
         renderClientPreChat();
         renderAdminPreChats();
       });
@@ -4075,119 +4158,109 @@
 
     function formatClientRegisteredLabel(clientObj) {
       var ts = getClientSortTimestamp(clientObj);
-      if (!ts) return 'Fecha sin registrar';
-      var dt = new Date(ts);
-      return pad2(dt.getDate()) + '/' + pad2(dt.getMonth() + 1) + '/' + dt.getFullYear();
+      if (ts > 0) {
+        var dt = new Date(ts);
+        return pad2(dt.getDate()) + '/' + pad2(dt.getMonth() + 1) + '/' + dt.getFullYear() + ' ' + formatVenezuelaTime12h(dt);
+      }
+      return 'Registro anterior (sin fecha)';
     }
 
-    function isRecentClient(clientObj) {
+    function isClientRegisteredRecently(clientObj) {
       var ts = getClientSortTimestamp(clientObj);
-      if (!ts) return false;
+      if (ts <= 0) return false;
       return (Date.now() - ts) <= (48 * 60 * 60 * 1000);
     }
 
     function renderAdminClientsList() {
-      var container = document.getElementById('admin-clients-list');
-      var countSpan = document.getElementById('admin-clients-count');
-      var summaryDiv = document.getElementById('admin-clients-results-summary');
-
-      var clientKeys = Object.keys(registeredClients);
-      var totalRegistered = clientKeys.length;
-      if (countSpan) countSpan.textContent = totalRegistered;
+      var container = document.getElementById('admin-clients-list'), countSpan = document.getElementById('admin-clients-count'), summaryEl = document.getElementById('admin-clients-results-summary');
       if (!container) return;
-
-      if (totalRegistered === 0) {
-        if (summaryDiv) summaryDiv.textContent = 'Total registrados: 0 clientes.';
-        container.innerHTML = '<p style="font-size:0.83rem; color:var(--text-muted); padding:6px 0;">No hay clientes registrados.</p>';
+      var keys = Object.keys(registeredClients);
+      if (countSpan) countSpan.textContent = keys.length;
+      if (keys.length === 0) {
+        if (summaryEl) summaryEl.textContent = '';
+        container.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">No hay clientes registrados todavía.</p>';
         return;
       }
 
       var searchInput = document.getElementById('admin-client-search');
       var query = searchInput ? searchInput.value.trim().toLowerCase() : '';
       var tierSelect = document.getElementById('admin-client-tier-filter');
-      var selectedTierKey = tierSelect ? tierSelect.value : '';
+      var selectedTier = tierSelect ? tierSelect.value : '';
 
       var filteredClients = [];
-      for (var i = 0; i < clientKeys.length; i++) {
-        var c = registeredClients[clientKeys[i]];
-        if (!c) continue;
-        if (onlyRecentClientsFilter && !isRecentClient(c)) continue;
+      for (var k = 0; k < keys.length; k++) {
+        var clItem = registeredClients[keys[k]];
+        if (!clItem) continue;
+        if (onlyRecentClientsFilter && !isClientRegisteredRecently(clItem)) continue;
 
-        var cDelivered = getClientDeliveredCount(c.cedula);
-        var cTierInfo = getLoyaltyProgressInfo(cDelivered);
-        if (selectedTierKey && cTierInfo.currentTier.key !== selectedTierKey) continue;
+        var cDelivered = getClientDeliveredCount(clItem.cedula);
+        var cLoyalty = getLoyaltyProgressInfo(cDelivered);
+        if (selectedTier && cLoyalty.currentTier.key !== selectedTier) continue;
 
-        var fullName = ((c.nombre || '') + ' ' + (c.apellido || '')).toLowerCase();
-        var ced = (c.cedula || '').toLowerCase();
-        var tel = (c.telefono || '').toLowerCase();
-        var dir = (c.direccion || '').toLowerCase();
-
-        if (!query || fullName.indexOf(query) !== -1 || ced.indexOf(query) !== -1 || tel.indexOf(query) !== -1 || dir.indexOf(query) !== -1) {
-          filteredClients.push(c);
+        if (query) {
+          var haystack = ((clItem.nombre || '') + ' ' + (clItem.apellido || '') + ' ' + (clItem.cedula || '') + ' ' + (clItem.telefono || '') + ' ' + (clItem.direccion || '') + ' ' + cLoyalty.currentTier.label).toLowerCase();
+          if (haystack.indexOf(query) === -1) continue;
         }
+        filteredClients.push(clItem);
       }
 
       filteredClients.sort(function(a, b) {
-        var tsA = getClientSortTimestamp(a), tsB = getClientSortTimestamp(b);
-        if (tsA > 0 && tsB > 0) {
-          if (tsB !== tsA) return tsB - tsA;
-          return String(b.cedula || '').localeCompare(String(a.cedula || ''));
-        }
-        if (tsB > 0) return 1;
-        if (tsA > 0) return -1;
+        var tsA = getClientSortTimestamp(a);
+        var tsB = getClientSortTimestamp(b);
+        if (tsA > 0 && tsB > 0) return tsB - tsA;
+        if (tsA > 0 && tsB === 0) return -1;
+        if (tsA === 0 && tsB > 0) return 1;
         return (b._fallbackRank || 0) - (a._fallbackRank || 0);
       });
 
-      if (summaryDiv) {
-        var filterNote = onlyRecentClientsFilter ? ' (últimas 48h)' : '';
-        summaryDiv.textContent = 'Mostrando ' + filteredClients.length + ' de ' + totalRegistered + ' clientes' + filterNote + ' — del más reciente al más antiguo.';
+      if (summaryEl) {
+        var filterParts = [];
+        if (onlyRecentClientsFilter) filterParts.push('recientes (48h)');
+        if (selectedTier) filterParts.push('nivel ' + selectedTier.toUpperCase());
+        if (query) filterParts.push('búsqueda "' + query + '"');
+        var filterTag = filterParts.length > 0 ? ' • Filtro: ' + filterParts.join(' + ') : ' • Más recientes primero';
+        summaryEl.textContent = 'Mostrando ' + filteredClients.length + ' de ' + keys.length + ' clientes' + filterTag;
       }
 
       if (filteredClients.length === 0) {
-        container.innerHTML = '<p style="font-size:0.83rem; color:var(--text-muted); padding:6px 0;">No hay clientes que coincidan con el filtro actual.</p>';
+        container.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted); padding:6px 0;">No se encontraron clientes con ese filtro.</p>';
         return;
       }
 
       var html = '';
-      for (var j = 0; j < filteredClients.length; j++) {
-        var cl = filteredClients[j];
-        var hasTimestamp = getClientSortTimestamp(cl) > 0;
-        var isNewBadge = hasTimestamp && isRecentClient(cl);
-        var regDateStr = formatClientRegisteredLabel(cl);
-        var clDelivered = getClientDeliveredCount(cl.cedula);
-        var clTier = getLoyaltyProgressInfo(clDelivered).currentTier;
+      for (var i = 0; i < filteredClients.length; i++) {
+        var c = filteredClients[i];
+        var isRecent = isClientRegisteredRecently(c);
+        var regDateStr = formatClientRegisteredLabel(c);
+        var recentBadgeHtml = isRecent ? ' <span class="new-client-badge">NUEVO</span>' : '';
+        var rankBadgeHtml = ' <span class="recent-rank-badge">#' + (i + 1) + '</span>';
 
-        html += '<div style="display:flex; justify-content:space-between; align-items:flex-start; background:#fff; border:1px solid #eee; padding:8px 10px; border-radius:8px; margin-bottom:6px; font-size:0.82rem;">' +
-          '<div style="flex:1; padding-right:8px;">' +
-          '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:3px;">' +
-          '<span class="recent-rank-badge">#' + (j + 1) + '</span>' +
-          '<strong>👤 ' + escapeHtml((cl.nombre || '') + ' ' + (cl.apellido || '')) + '</strong>' +
-          '<span class="admin-tier-badge-sm ' + clTier.cssClass + '">' + clTier.icon + ' ' + clTier.shortLabel + ' (' + clDelivered + ')</span>' +
-          (isNewBadge ? '<span class="new-client-badge">🆕 Nuevo</span>' : '') +
-          '<span class="client-reg-date">📅 ' + escapeHtml(regDateStr) + '</span>' +
+        var deliveredCount = getClientDeliveredCount(c.cedula);
+        var loyaltyInfo = getLoyaltyProgressInfo(deliveredCount);
+        var loyaltyBadgeHtml = '<span class="admin-tier-badge-sm ' + loyaltyInfo.currentTier.cssClass + '">' +
+          loyaltyInfo.currentTier.icon + ' ' + loyaltyInfo.currentTier.shortLabel + ' (' + deliveredCount + ' ent.)</span>';
+
+        html += '<div style="background:#f8f9fa; border:1px solid #eccc68; padding:8px; border-radius:6px; margin-bottom:6px; font-size:0.82rem;">' +
+          '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px; margin-bottom:3px; flex-wrap:wrap;">' +
+          '<div><strong>👤 ' + escapeHtml(c.nombre || '') + ' ' + escapeHtml(c.apellido || '') + '</strong> (' + escapeHtml(c.cedula || '') + ')' + recentBadgeHtml + rankBadgeHtml + '</div>' +
+          '<span class="client-reg-date">🗓️ ' + escapeHtml(regDateStr) + '</span>' +
           '</div>' +
-          '<div><strong>Cédula:</strong> ' + escapeHtml(cl.cedula) + ' | <strong>Tel:</strong> ' + escapeHtml(cl.telefono || 'N/A') + '</div>' +
-          '<div style="color:var(--text-muted); font-size:0.78rem; margin-top:2px;">📍 ' + escapeHtml(cl.direccion || 'Sin dirección') + '</div>' +
-          '</div>' +
-          '<button type="button" class="btn btn-sm btn-danger" style="margin-top:0; padding:4px 8px;" onclick="confirmDeleteClientAccount(\'' + escapeHtml(cl.cedula) + '\')">🗑️</button>' +
+          '<div style="margin-bottom:4px;">' + loyaltyBadgeHtml + '</div>' +
+          '<p><strong>📞 Tel:</strong> ' + escapeHtml(c.telefono || 'N/A') + '</p>' +
+          '<p><strong>📍 Dir:</strong> ' + escapeHtml(c.direccion || 'N/A') + '</p>' +
+          '<div style="margin-top:4px; text-align:right;"><button type="button" class="btn btn-sm btn-danger" style="padding:2px 8px; font-size:0.75rem;" onclick="openDeleteClientModal(\'' + escapeHtml(c.cedula || '') + '\', \'' + escapeHtml(((c.nombre || '') + ' ' + (c.apellido || '')).trim()) + '\')">🗑️ Eliminar</button></div>' +
           '</div>';
       }
       container.innerHTML = html;
     }
 
-    function confirmDeleteClientAccount(cedula) {
-      if (!cedula) return;
-      clientToDeleteCedula = cedula.trim().toUpperCase();
-      var client = registeredClients[clientToDeleteCedula];
-      var nameLabel = client ? (client.nombre + ' ' + client.apellido) : clientToDeleteCedula;
-      document.getElementById('delete-client-modal-body').innerHTML = '¿Seguro que deseas eliminar la cuenta de <strong>' + escapeHtml(nameLabel) + '</strong> (' + escapeHtml(clientToDeleteCedula) + ')?';
+    function openDeleteClientModal(cedula, fullName) {
+      clientToDeleteCedula = cedula;
+      document.getElementById('delete-client-modal-body').innerHTML = '<p>¿Estás seguro de eliminar la cuenta de <strong>' + escapeHtml(fullName) + '</strong> (' + escapeHtml(cedula) + ')?</p>';
       document.getElementById('delete-client-modal').classList.remove('hidden');
     }
 
-    function closeDeleteClientModal() {
-      clientToDeleteCedula = null;
-      document.getElementById('delete-client-modal').classList.add('hidden');
-    }
+    function closeDeleteClientModal() { clientToDeleteCedula = null; document.getElementById('delete-client-modal').classList.add('hidden'); }
 
     function executeDeleteClientAccount() {
       if (!clientToDeleteCedula) return;
@@ -4196,40 +4269,42 @@
       showLoadingModal('Eliminando cliente...');
       var db = window.db, fc = window.firebaseCollections;
       fc.deleteDoc(fc.doc(db, 'clients', ced)).then(function() {
-        delete registeredClients[ced];
         hideLoadingModal();
+        delete registeredClients[ced];
         renderAdminClientsList();
-        showAlert('Cuenta de cliente eliminada.', 'success');
-      }).catch(function() { hideLoadingModal(); showAlert('Error al eliminar cliente.', 'error'); });
+        showAlert('Cliente eliminado con éxito.', 'success');
+      }).catch(function() { hideLoadingModal(); showAlert('Error al eliminar cliente en la nube.', 'error'); });
     }
 
     function renderAdminPriceEditor() {
       var container = document.getElementById('admin-price-list');
       if (!container) return;
-      var pSearchEl = document.getElementById('admin-price-search');
-      var pQuery = pSearchEl ? pSearchEl.value.trim().toLowerCase() : '';
+      var searchEl = document.getElementById('admin-price-search');
+      var query = searchEl ? searchEl.value.trim().toLowerCase() : '';
       var html = '', count = 0;
       for (var i = 0; i < catalogProducts.length; i++) {
         var p = catalogProducts[i];
-        if (pQuery) {
-          if ((p.name || '').toLowerCase().indexOf(pQuery) === -1) continue;
+        if (query) {
+          if ((p.name || '').toLowerCase().indexOf(query) === -1) continue;
         } else if (p.category !== currentAdminCategoryFilter) {
           continue;
         }
         count++;
-        var bsPrecio = formatBsCurrency((p.price || 0) * exchangeRate);
-        var unidadText = p.unit || 'Gr';
-        html += '<div class="price-edit-row" style="display:flex; justify-content:space-between; align-items:center; background:#fff; padding:6px 8px; border-radius:6px; margin-bottom:4px; font-size:0.83rem;"><div style="flex:1; padding-right:6px;"><strong>' + escapeHtml(p.name) + '</strong><br><small style="color:var(--text-muted);">(' + escapeHtml(unidadText) + ') • Ref: ' + bsPrecio + ' Bs.</small></div><div style="display:flex; align-items:center; gap:4px;"><span style="font-size:0.8rem;">$</span><input type="number" step="0.01" style="width:60px; padding:2px 4px;" value="' + (p.price || 0).toFixed(2) + '" onchange="updateProductPrice(' + p.id + ', this.value)"><button type="button" class="btn btn-sm btn-info" style="padding:2px 6px;" title="Editar producto" onclick="openEditProductModal(' + p.id + ')">✏️</button><button type="button" class="btn btn-sm btn-danger" style="padding:2px 6px;" title="Eliminar producto" onclick="deleteProduct(' + p.id + ')">🗑️</button></div></div>';
+        var bsPrice = formatBsCurrency((p.price || 0) * exchangeRate), unidadText = p.unit || 'Gr', isAvailable = p.available !== false;
+        var availBtn = isAvailable
+          ? '<button type="button" class="btn btn-sm btn-success" style="padding:2px 6px; font-size:0.75rem;" onclick="toggleProductAvailable(' + p.id + ', false)">Disp.</button>'
+          : '<button type="button" class="btn btn-sm btn-warning" style="padding:2px 6px; font-size:0.75rem;" onclick="toggleProductAvailable(' + p.id + ', true)">Agot.</button>';
+        var editBtn = '<button type="button" class="btn btn-sm btn-info" style="padding:2px 6px; font-size:0.75rem;" title="Editar" onclick="openEditProductModal(' + p.id + ')">✏️</button>';
+        var delBtn = '<button type="button" class="btn btn-sm btn-danger" style="padding:2px 6px; font-size:0.75rem;" title="Eliminar" onclick="promptDeleteProduct(' + p.id + ', \'' + escapeHtml(p.name) + '\')">🗑️</button>';
+        html += '<div class="price-edit-row" style="display:flex; justify-content:space-between; align-items:center; background:#f8f9fa; padding:6px 8px; border-radius:6px; margin-bottom:4px; font-size:0.83rem;"><div style="flex:1;"><strong>' + escapeHtml(p.name) + '</strong><br><small>Unidad: ' + escapeHtml(unidadText) + ' | Ref: ' + bsPrice + ' Bs.</small></div><div style="display:flex; align-items:center; gap:4px;"><span>$</span><input type="number" step="0.01" style="width:60px; padding:2px 4px;" value="' + (p.price || 0).toFixed(2) + '" onchange="updateProductPrice(' + p.id + ', this.value)">' + availBtn + editBtn + delBtn + '</div></div>';
       }
-      if (count === 0) html = '<p style="font-size:0.83rem; color:var(--text-muted); padding:6px 0;">No hay productos en esta categoría todavía.</p>';
+      if (count === 0) html += '<p style="font-size:0.83rem; color:var(--text-muted); padding:6px 0;">No hay productos en esta categoría todavía.</p>';
       container.innerHTML = html;
     }
 
     function openEditProductModal(productId) {
       var prod = null;
-      for (var i = 0; i < catalogProducts.length; i++) {
-        if (catalogProducts[i].id === productId) { prod = catalogProducts[i]; break; }
-      }
+      for (var i = 0; i < catalogProducts.length; i++) if (catalogProducts[i].id === productId) { prod = catalogProducts[i]; break; }
       if (!prod) return;
       document.getElementById('edit-prod-id').value = prod.id;
       document.getElementById('edit-prod-name').value = prod.name || '';
@@ -4238,146 +4313,170 @@
       document.getElementById('edit-product-modal').classList.remove('hidden');
     }
 
-    function closeEditProductModal() {
-      document.getElementById('edit-product-modal').classList.add('hidden');
-    }
+    function closeEditProductModal() { document.getElementById('edit-product-modal').classList.add('hidden'); }
 
     function saveEditedProduct() {
-      var idVal = parseFloat(document.getElementById('edit-prod-id').value);
+      var id = parseInt(document.getElementById('edit-prod-id').value, 10);
       var newName = document.getElementById('edit-prod-name').value.trim().toUpperCase();
       var newCat = document.getElementById('edit-prod-cat').value;
       var newUnit = document.getElementById('edit-prod-unit').value;
-      if (!newName) { showAlert('El nombre del producto es obligatorio.', 'error'); return; }
-
+      if (!newName) { showAlert('El nombre del producto no puede estar vacío.', 'error'); return; }
       for (var i = 0; i < catalogProducts.length; i++) {
-        if (catalogProducts[i].id === idVal) {
+        if (catalogProducts[i].id === id) {
           catalogProducts[i].name = newName;
           catalogProducts[i].category = newCat;
           catalogProducts[i].unit = newUnit;
+          saveCatalogToFirebase();
           break;
         }
       }
-      saveCatalogToFirebase();
       closeEditProductModal();
-      renderCatalog();
       renderAdminPriceEditor();
       renderAdminInventoryEditor();
-      showAlert('Producto actualizado.', 'success');
+      renderCatalog();
+      showAlert('Producto actualizado con éxito.', 'success');
+    }
+
+    function promptDeleteProduct(productId, name) {
+      productToDeleteId = productId;
+      if (confirm('¿Seguro que deseas eliminar "' + name + '" del catálogo?')) executeDeleteProduct();
+      else productToDeleteId = null;
+    }
+
+    function executeDeleteProduct() {
+      if (!productToDeleteId) return;
+      var id = productToDeleteId;
+      productToDeleteId = null;
+      for (var i = 0; i < catalogProducts.length; i++) {
+        if (catalogProducts[i].id === id) {
+          catalogProducts.splice(i, 1);
+          saveCatalogToFirebase();
+          break;
+        }
+      }
+      renderAdminPriceEditor();
+      renderAdminInventoryEditor();
+      renderCatalog();
+      showAlert('Producto eliminado.', 'success');
     }
 
     function updateProductPrice(productId, newPriceVal) {
       var newPrice = parseFloat(newPriceVal);
-      if (isNaN(newPrice) || newPrice <= 0) return;
-      for (var i = 0; i < catalogProducts.length; i++) {
-        if (catalogProducts[i].id === productId) { catalogProducts[i].price = newPrice; saveCatalogToFirebase(); break; }
-      }
-      renderCatalog();
+      if (isNaN(newPrice) || newPrice < 0) return;
+      for (var i = 0; i < catalogProducts.length; i++) if (catalogProducts[i].id === productId) { catalogProducts[i].price = newPrice; saveCatalogToFirebase(); showAlert('Precio actualizado.', 'success'); break; }
       renderAdminPriceEditor();
-      updateCartUI();
-      showAlert('Precio actualizado.', 'success');
+      renderCatalog();
     }
 
-    function deleteProduct(productId) {
-      productToDeleteId = productId;
-      for (var i = 0; i < catalogProducts.length; i++) {
-        if (catalogProducts[i].id === productToDeleteId) { catalogProducts.splice(i, 1); saveCatalogToFirebase(); break; }
-      }
-      renderCatalog();
+    function toggleProductAvailable(productId, status) {
+      for (var i = 0; i < catalogProducts.length; i++) if (catalogProducts[i].id === productId) { catalogProducts[i].available = status; saveCatalogToFirebase(); break; }
       renderAdminPriceEditor();
-      renderAdminInventoryEditor();
-      showAlert('Producto eliminado del catálogo.', 'success');
+      renderCatalog();
     }
 
     function handleAddProduct(e) {
       e.preventDefault();
-      var name = document.getElementById('new-prod-name').value.trim().toUpperCase();
-      var cat = document.getElementById('new-prod-cat').value;
-      var unit = document.getElementById('new-prod-unit').value;
-      var price = parseFloat(document.getElementById('new-prod-price').value);
-      var stock = parseFloat(document.getElementById('new-prod-stock').value);
-      if (!name || isNaN(price) || price <= 0 || isNaN(stock) || stock < 0) return;
-      var newProd = { id: Date.now() + Math.floor(Math.random() * 1000), name: name, category: cat, unit: unit, price: price, stock: stock, available: stock > 0 };
-      catalogProducts.push(newProd);
+      var name = document.getElementById('new-prod-name').value.trim().toUpperCase(), cat = document.getElementById('new-prod-cat').value, unit = document.getElementById('new-prod-unit').value, price = parseFloat(document.getElementById('new-prod-price').value), stockVal = parseFloat(document.getElementById('new-prod-stock').value);
+      if (!name || isNaN(price) || price <= 0 || isNaN(stockVal) || stockVal < 0) { showAlert('Complete todos los campos con valores válidos.', 'error'); return; }
+      var newId = Date.now() + Math.floor(Math.random() * 100);
+      catalogProducts.push({ id: newId, name: name, category: cat, unit: unit, price: price, stock: stockVal, available: stockVal > 0 });
       saveCatalogToFirebase();
       e.target.reset();
       currentAdminCategoryFilter = cat;
       currentAdminInventoryCategoryFilter = cat;
-      renderCatalog();
       renderAdminPriceEditor();
       renderAdminInventoryEditor();
-      showAlert('Producto "' + name + '" agregado al catálogo.', 'success');
+      renderCatalog();
+      showAlert('Producto "' + name + '" agregado con éxito.', 'success');
     }
 
     function handleLoginAdmin(e) {
       e.preventDefault();
       var pass = document.getElementById('admin-pass').value;
-      if (pass === currentAdminPass) {
-        unlockChatAudio();
-        hasRestoredSession = true;
-        localStorage.setItem('porkys_admin_session', 'true');
-        localStorage.removeItem('porkys_client_session');
-        updateStoreButtonUI();
-        updatePushNotificationStatusUI();
-        renderAdminClientsList();
-        renderAdminPreChats();
-        renderAdminStoreBanksList();
-        renderAdminPriceEditor();
-        renderAdminInventoryEditor();
-        renderAdminOrders();
-        updateDailyOffersUI();
-        updateCasheaUI();
-        showScreen('screen-admin-panel');
-        showWelcomeModal('Administrador • Porkys C.A', true);
-      } else {
-        showAlert('Clave incorrecta.', 'error');
-      }
+      showLoadingModal('Accediendo al panel...');
+      setTimeout(function() {
+        hideLoadingModal();
+        if (pass === currentAdminPass) {
+          unlockChatAudio();
+          hasRestoredSession = true;
+          localStorage.setItem('porkys_admin_session', 'true');
+          localStorage.removeItem('porkys_client_session');
+          document.getElementById('admin-pass').value = '';
+          updateStoreButtonUI();
+          updatePushNotificationStatusUI();
+          renderAdminClientsList();
+          renderAdminPreChats();
+          renderAdminStoreBanksList();
+          renderAdminPriceEditor();
+          renderAdminInventoryEditor();
+          renderAdminOrders();
+          updateDailyOffersUI();
+          updateCasheaUI();
+          showScreen('screen-admin-panel');
+          showWelcomeModal('Administrador', true);
+        } else {
+          showAlert('Clave de acceso incorrecta.', 'error');
+        }
+      }, 400);
     }
 
     function handleChangeAdminPass(e) {
       e.preventDefault();
-      var p1 = document.getElementById('new-admin-pass1').value, p2 = document.getElementById('new-admin-pass2').value;
-      if (p1 !== p2) { showAlert('Las claves nuevas no coinciden.', 'error'); return; }
-      currentAdminPass = p1;
+      var pass1 = document.getElementById('new-admin-pass1').value, pass2 = document.getElementById('new-admin-pass2').value;
+      if (pass1.length < 4) { showAlert('Mínimo 4 caracteres.', 'error'); return; }
+      if (pass1 !== pass2) { showAlert('Las claves no coinciden.', 'error'); return; }
+      currentAdminPass = pass1;
       saveConfigToFirebase();
-      showAlert('¡Clave de comercio actualizada!', 'success');
       e.target.reset();
+      showAlert('¡Clave de administrador actualizada!', 'success');
+    }
+
+    function changeOrderStatus(orderId, newStatus) {
+      var targetOrder = null;
+      for (var i = 0; i < allOrdersList.length; i++) if (allOrdersList[i].id === orderId) { targetOrder = allOrdersList[i]; break; }
+      if (targetOrder) {
+        targetOrder.status = newStatus;
+        if (newStatus === 'delivered' && !targetOrder._loyaltyCounted) {
+          targetOrder._loyaltyCounted = true;
+          var targetCed = (targetOrder.client && targetOrder.client.cedula) ? targetOrder.client.cedula : '';
+          incrementClientDeliveredCount(targetCed);
+        }
+        renderAdminOrders();
+        showOrderStatusUI();
+        renderClientLoyaltyCard();
+        if (targetOrder.firestoreId && !targetOrder.firestoreId.startsWith('local_')) {
+          try {
+            var db = window.db, fc = window.firebaseCollections;
+            var updatePayload = { status: newStatus };
+            if (newStatus === 'delivered') updatePayload._loyaltyCounted = true;
+            fc.updateDoc(fc.doc(db, 'orders', targetOrder.firestoreId), updatePayload).catch(function(){});
+          } catch(e){}
+        }
+        showAlert('Estatus de pedido actualizado.', 'success');
+      }
+    }
+
+    function toggleArchiveOrder(orderId) {
+      var targetOrder = null;
+      for (var i = 0; i < allOrdersList.length; i++) {
+        if (allOrdersList[i].id === orderId) { targetOrder = allOrdersList[i]; break; }
+      }
+      if (!targetOrder) return;
+      var nextArchived = !targetOrder.archived;
+      targetOrder.archived = nextArchived;
+      renderAdminOrders();
+      if (targetOrder.firestoreId && !targetOrder.firestoreId.startsWith('local_')) {
+        try {
+          var db = window.db, fc = window.firebaseCollections;
+          fc.updateDoc(fc.doc(db, 'orders', targetOrder.firestoreId), { archived: nextArchived }).catch(function(){});
+        } catch(e){}
+      }
+      showAlert(nextArchived ? 'Pedido movido a Archivados.' : 'Pedido restaurado a la vista principal.', 'success');
     }
 
     function toggleShowArchivedOrders() {
       showArchivedOrders = !showArchivedOrders;
-      var btn = document.getElementById('btn-toggle-archived-orders');
-      if (btn) btn.className = showArchivedOrders ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-back';
       renderAdminOrders();
-    }
-
-    function archiveOrder(orderId) {
-      var targetOrder = null;
-      for (var i = 0; i < allOrdersList.length; i++) {
-        if (allOrdersList[i].id === orderId) { targetOrder = allOrdersList[i]; break; }
-      }
-      if (!targetOrder) return;
-      targetOrder.archived = true;
-      renderAdminOrders();
-      if (targetOrder.firestoreId && !targetOrder.firestoreId.startsWith('local_')) {
-        var db = window.db, fc = window.firebaseCollections;
-        fc.updateDoc(fc.doc(db, 'orders', targetOrder.firestoreId), { archived: true }).catch(function(){});
-      }
-      showAlert('Pedido archivado.', 'success');
-    }
-
-    function unarchiveOrder(orderId) {
-      var targetOrder = null;
-      for (var i = 0; i < allOrdersList.length; i++) {
-        if (allOrdersList[i].id === orderId) { targetOrder = allOrdersList[i]; break; }
-      }
-      if (!targetOrder) return;
-      targetOrder.archived = false;
-      renderAdminOrders();
-      if (targetOrder.firestoreId && !targetOrder.firestoreId.startsWith('local_')) {
-        var db = window.db, fc = window.firebaseCollections;
-        fc.updateDoc(fc.doc(db, 'orders', targetOrder.firestoreId), { archived: false }).catch(function(){});
-      }
-      showAlert('Pedido restaurado a activos.', 'success');
     }
 
     function renderAdminOrders() {
@@ -4396,12 +4495,16 @@
 
       var activeCountSpan = document.getElementById('admin-active-orders-count');
       var archivedCountSpan = document.getElementById('admin-archived-orders-count');
+      var toggleArchBtn = document.getElementById('btn-toggle-archived-orders');
       if (activeCountSpan) activeCountSpan.textContent = activeOrders.length;
       if (archivedCountSpan) archivedCountSpan.textContent = archivedOrders.length;
+      if (toggleArchBtn) {
+        toggleArchBtn.className = showArchivedOrders ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-back';
+      }
 
-      var ordersToShow = showArchivedOrders ? archivedOrders : activeOrders;
+      var listToRender = showArchivedOrders ? archivedOrders : activeOrders;
 
-      if (ordersToShow.length === 0) {
+      if (listToRender.length === 0) {
         container.innerHTML = showArchivedOrders
           ? '<p class="empty-orders" style="font-size:0.85rem; color:var(--text-muted);">No hay pedidos archivados.</p>'
           : '<p class="empty-orders" style="font-size:0.85rem; color:var(--text-muted);">No hay pedidos pendientes por procesar.</p>';
@@ -4409,229 +4512,162 @@
       }
 
       if (isAdminTyping) {
-        for (var u = 0; u < ordersToShow.length; u++) {
-          var uOrdUpd = ordersToShow[u];
+        for (var u = 0; u < listToRender.length; u++) {
+          var uOrdUpd = listToRender[u];
           syncChatBoxDom('admin-chat-box-' + uOrdUpd.id, uOrdUpd.messages || [], getClientDisplayName(uOrdUpd.client), 'No hay mensajes todavía.', false);
         }
         return;
       }
 
       var savedScrolls = {};
-      for (var s = 0; s < ordersToShow.length; s++) {
-        var sEl = document.getElementById('admin-chat-box-' + ordersToShow[s].id);
-        if (sEl) savedScrolls[ordersToShow[s].id] = sEl.scrollTop;
+      for (var s = 0; s < listToRender.length; s++) {
+        var sEl = document.getElementById('admin-chat-box-' + listToRender[s].id);
+        if (sEl) savedScrolls[listToRender[s].id] = sEl.scrollTop;
       }
 
       var html = '';
-      for (var i = 0; i < ordersToShow.length; i++) {
-        var ord = ordersToShow[i];
-        var client = ord.client || {};
-        var clientPlainName = getClientDisplayName(client);
-        var clCedulaClean = (client.cedula || '').trim().toUpperCase();
-        var clDelivered = getClientDeliveredCount(clCedulaClean);
-        var clTier = getLoyaltyProgressInfo(clDelivered).currentTier;
+      for (var i = listToRender.length - 1; i >= 0; i--) {
+        var ord = listToRender[i], itemsHtml = '', itemsList = ord.items || [];
+        for (var j = 0; j < itemsList.length; j++) itemsHtml += '<li>' + escapeHtml(itemsList[j].name) + ' - <strong style="color:var(--pink-accent);">' + escapeHtml(formatQtyText(itemsList[j].qty, itemsList[j].unit)) + '</strong> ($' + ((itemsList[j].price || 0) * (itemsList[j].qty || 0)).toFixed(2) + ')</li>';
 
-        var itemsHtml = '';
-        var itemsList = ord.items || [];
-        for (var j = 0; j < itemsList.length; j++) {
-          var item = itemsList[j], itemTotal = (item.price || 0) * (item.qty || 1);
-          itemsHtml += '<li>• ' + escapeHtml(item.name) + ' <strong style="color:var(--pink-accent);">(' + escapeHtml(formatQtyText(item.qty, item.unit)) + ')</strong> — $' + itemTotal.toFixed(2) + '</li>';
-        }
-        var receiptHtml = ord.receiptBase64
-          ? '<img src="' + ord.receiptBase64 + '" alt="Capture" class="receipt-thumb" style="max-height:60px; border-radius:4px; cursor:pointer; border:1px solid #ccc; margin-top:4px;" onclick="openReceiptZoom(\'' + ord.receiptBase64 + '\')">'
-          : '<span style="color:var(--pink-accent); font-weight:bold; font-size:0.8rem;">No adjuntó capture</span>';
-        var actionsHtml = '<button type="button" class="btn btn-sm btn-primary" onclick="updateOrderStatus(' + ord.id + ', \'processing\')">👨‍🍳 Atendiendo</button><button type="button" class="btn btn-sm btn-warning" onclick="updateOrderStatus(' + ord.id + ', \'packed\')">📦 Empacado</button><button type="button" class="btn btn-sm btn-info" onclick="updateOrderStatus(' + ord.id + ', \'on_the_way\')">🛵 En Camino</button><button type="button" class="btn btn-sm btn-success" onclick="updateOrderStatus(' + ord.id + ', \'delivered\')">✔ Entregado</button>';
+        var statusBadge = '⏳ Esperando Aceptación';
+        if (ord.status === 'processing') statusBadge = '👨‍🍳 Atendiendo';
+        else if (ord.status === 'packed') statusBadge = '📦 Empacado';
+        else if (ord.status === 'on_the_way') statusBadge = '🛵 En Camino';
+        else if (ord.status === 'delivered') statusBadge = '✅ Entregado';
 
-        var archiveBtnHtml = ord.archived
-          ? '<button type="button" class="btn btn-sm btn-info" style="margin-top:0; padding:2px 8px; font-size:0.72rem;" onclick="unarchiveOrder(' + ord.id + ')">↩️ Restaurar</button>'
-          : '<button type="button" class="btn btn-sm btn-back" style="margin-top:0; padding:2px 8px; font-size:0.72rem;" onclick="archiveOrder(' + ord.id + ')">🗄️ Archivar</button>';
+        var clientObj = ord.client || {}, clientName = ((clientObj.nombre || '') + ' ' + (clientObj.apellido || '')).trim() || 'Cliente';
+        var cDelivered = getClientDeliveredCount(clientObj.cedula);
+        var cLoyalty = getLoyaltyProgressInfo(cDelivered);
+        var cTierBadge = '<span class="admin-tier-badge-sm ' + cLoyalty.currentTier.cssClass + '">' + cLoyalty.currentTier.icon + ' ' + cLoyalty.currentTier.shortLabel + ' (' + cDelivered + ' ent.)</span>';
+        var archBadge = ord.archived ? ' <span class="archived-badge">Archivado</span>' : '';
+        var archBtnLabel = ord.archived ? '📤 Desarchivar' : '📥 Archivar';
 
-        var statusBadgeHtml = '';
-        if (ord.status === 'delivered') statusBadgeHtml = '<span style="background:#d4edda; color:#155724; font-size:0.72rem; font-weight:800; padding:2px 8px; border-radius:999px;">✔ ENTREGADO</span>';
-        else if (ord.status === 'on_the_way') statusBadgeHtml = '<span style="background:#d1ecf1; color:#0c5460; font-size:0.72rem; font-weight:800; padding:2px 8px; border-radius:999px;">🛵 EN CAMINO</span>';
-        else if (ord.status === 'packed') statusBadgeHtml = '<span style="background:#ffeaa7; color:#2f3542; font-size:0.72rem; font-weight:800; padding:2px 8px; border-radius:999px;">📦 EMPACADO</span>';
-        else if (ord.status === 'processing') statusBadgeHtml = '<span style="background:#e2e3e5; color:#383d41; font-size:0.72rem; font-weight:800; padding:2px 8px; border-radius:999px;">👨‍🍳 ATENDIENDO</span>';
-        else statusBadgeHtml = '<span style="background:#fff3cd; color:#856404; font-size:0.72rem; font-weight:800; padding:2px 8px; border-radius:999px;">⏳ PENDIENTE</span>';
+        var selectId = 'status-select-' + ord.id, statusSelectorHtml = '<select id="' + selectId + '" onchange="changeOrderStatus(' + ord.id + ', this.value)" style="padding: 4px; font-size: 0.78rem; border-radius: 4px; border: 1px solid #ccc; font-weight: bold;"><option value="pending"' + (ord.status === 'pending' ? ' selected' : '') + '>⏳ Esperando</option><option value="processing"' + (ord.status === 'processing' ? ' selected' : '') + '>👨‍🍳 Atendiendo</option><option value="packed"' + (ord.status === 'packed' ? ' selected' : '') + '>📦 Empacado</option><option value="on_the_way"' + (ord.status === 'on_the_way' ? ' selected' : '') + '>🛵 En Camino</option><option value="delivered"' + (ord.status === 'delivered' ? ' selected' : '') + '>✅ Entregado</option></select>';
+        var receiptBtn = ord.receiptBase64 ? '<button type="button" class="btn btn-sm btn-info" onclick="zoomReceipt(\'' + ord.id + '\')" style="padding: 2px 6px; font-size:0.75rem;">🖼️ Ver Capture</button>' : '<small>Sin capture</small>';
 
         var messagesList = ord.messages || [];
         var aBoxId = 'admin-chat-box-' + ord.id;
-        var chatHtml = '<div class="chat-container"><div style="font-size:0.78rem; font-weight:bold; color:var(--pink-accent); margin-bottom:4px;">💬 Chat con ' + escapeHtml(clientPlainName) + ':</div>' +
-          buildChatWidgetHtml(aBoxId, messagesList, clientPlainName, 'No hay mensajes todavía.') +
-          '<div class="chat-input-row"><input type="text" id="admin-chat-input-' + ord.id + '" placeholder="Responder a ' + escapeHtml(clientPlainName) + '..." onfocus="unlockChatAudio()" onkeydown="if(event.key===\'Enter\') { unlockChatAudio(); sendOrderMessage(' + ord.id + ', \'admin\'); }"><button type="button" class="btn btn-sm btn-secondary" style="margin-top:0;" onclick="unlockChatAudio(); sendOrderMessage(' + ord.id + ', \'admin\')">Enviar</button></div></div>';
+        var chatHtml = '<div class="chat-container"><div style="font-size:0.78rem; font-weight:bold; color:var(--pink-accent); margin-bottom:4px;">💬 Chat con el Cliente:</div>' +
+          buildChatWidgetHtml(aBoxId, messagesList, clientName, 'No hay mensajes todavía.') +
+          '<div class="chat-input-row"><input type="text" id="admin-chat-input-' + ord.id + '" placeholder="Responder..." onfocus="unlockChatAudio()" onkeydown="if(event.key===\'Enter\') { unlockChatAudio(); sendOrderMessage(' + ord.id + ', \'admin\'); }"><button type="button" class="btn btn-sm btn-secondary" style="margin-top:0;" onclick="unlockChatAudio(); sendOrderMessage(' + ord.id + ', \'admin\')">Enviar</button></div></div>';
 
-        html += '<div style="background:#fff; border:1px solid #ddd; padding:10px; border-radius:8px; margin-bottom:10px; font-size:0.84rem;">' +
-          '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px; border-bottom:1px solid #eee; padding-bottom:4px;">' +
-          '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
-          '<strong>👤 ' + escapeHtml(clientPlainName) + '</strong> (' + escapeHtml(client.cedula || '') + ')' +
-          '<span class="admin-tier-badge-sm ' + clTier.cssClass + '">' + clTier.icon + ' ' + clTier.shortLabel + ' (' + clDelivered + ')</span>' +
-          statusBadgeHtml +
-          (ord.archived ? '<span class="archived-badge">Archivado</span>' : '') +
-          '</div>' +
-          '<div style="display:flex; align-items:center; gap:6px;">' +
-          '<span style="font-size:0.78rem; color:var(--text-muted);">' + escapeHtml(ord.dateStr || '') + '</span>' +
-          archiveBtnHtml +
-          '</div></div>' +
-          '<p><strong>📞 Teléfono:</strong> ' + escapeHtml(client.telefono || 'N/A') + '</p>' +
-          '<p><strong>📍 Dirección:</strong> ' + escapeHtml(client.direccion || 'N/A') + '</p>' +
-          '<ul style="list-style:none; margin:6px 0; padding-left:4px;">' + itemsHtml + '</ul>' +
-          '<p style="color:var(--pink-accent); font-weight:bold;">Total con Delivery ($' + (ord.deliveryCost || DELIVERY_COST_USD).toFixed(2) + '): $' + (ord.total || 0).toFixed(2) + '</p>' +
-          '<div style="background:#f8f9fa; padding:6px; border-radius:6px; margin-top:6px;"><strong>💳 Banco:</strong> ' + escapeHtml(ord.bank || 'N/A') + ' | <strong>Ref:</strong> ' + escapeHtml(ord.ref || 'S/R') + ' | <strong>Monto Bs:</strong> ' + formatBsCurrency(ord.amountBs || 0) + ' Bs.<br>' + receiptHtml + '</div>' +
-          '<div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:8px;">' + actionsHtml + '</div>' +
-          chatHtml +
-          '</div>';
+        html += '<div class="order-card" style="background: #fff; border: 1px solid #eccc68; border-radius: 8px; padding: 10px; margin-bottom: 10px;"><div class="order-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; border-bottom: 1px solid #eee; padding-bottom: 6px; margin-bottom: 6px;"><div><strong style="font-size: 0.9rem;">👤 ' + escapeHtml(clientName) + '</strong> (' + escapeHtml(clientObj.cedula || '') + ') ' + cTierBadge + archBadge + '<br><small style="color:var(--text-muted);">' + escapeHtml(ord.dateStr || '') + ' | 📞 ' + escapeHtml(clientObj.telefono || 'N/A') + '</small><br><small style="color:var(--text-muted);">📍 ' + escapeHtml(clientObj.direccion || 'N/A') + '</small></div><div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;"><span style="background: #fff3cd; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold;">' + statusBadge + '</span>' + statusSelectorHtml + '<button type="button" class="btn btn-sm btn-back" style="margin-top:0; padding:3px 7px; font-size:0.74rem;" onclick="toggleArchiveOrder(' + ord.id + ')">' + archBtnLabel + '</button></div></div><ul style="list-style: none; font-size: 0.85rem; margin-bottom: 6px;">' + (itemsHtml || '<li>Productos varios</li>') + '</ul><div style="font-size:0.85rem; border-top: 1px dashed #eee; padding-top: 6px;"><strong>Total con Delivery ($' + ((ord.deliveryCost || DELIVERY_COST_USD)).toFixed(2) + '):</strong> <span style="color:var(--pink-accent); font-weight:bold;">$' + (ord.total || 0).toFixed(2) + '</span> <small>(' + formatBsCurrency((ord.total || 0) * exchangeRate) + ' Bs.)</small><br><strong>Banco Cliente:</strong> ' + escapeHtml(ord.bank || 'N/A') + ' | <strong>Ref:</strong> ' + escapeHtml(ord.ref || 'S/R') + ' | <strong>Monto:</strong> ' + formatBsCurrency(ord.amountBs || 0) + ' Bs. | ' + receiptBtn + '</div>' + chatHtml + '</div>';
       }
       container.innerHTML = html;
 
-      for (var c = 0; c < ordersToShow.length; c++) {
-        var uOrd = ordersToShow[c];
-        var boxIdItem = 'admin-chat-box-' + uOrd.id;
-        var boxDom = document.getElementById(boxIdItem);
-        var sigCurrent = getChatSignature(uOrd.messages || []);
-        var sigPrev = chatLastSignatures[boxIdItem];
-        var hadNewMsg = (sigPrev !== undefined && sigPrev !== sigCurrent);
-        chatLastSignatures[boxIdItem] = sigCurrent;
+      for (var b = 0; b < listToRender.length; b++) {
+        var oItem2 = listToRender[b];
+        var boxId2 = 'admin-chat-box-' + oItem2.id;
+        var boxDom2 = document.getElementById(boxId2);
+        var sig2 = getChatSignature(oItem2.messages || []);
+        var prev2 = chatLastSignatures[boxId2];
+        var hadNew2 = (prev2 !== undefined && prev2 !== sig2);
+        chatLastSignatures[boxId2] = sig2;
 
-        if (boxDom) {
-          if (sigPrev === undefined) boxDom.scrollTop = boxDom.scrollHeight;
-          else if (hadNewMsg && isChatNearBottom(boxDom)) boxDom.scrollTop = boxDom.scrollHeight;
-          else if (typeof savedScrolls[uOrd.id] === 'number') boxDom.scrollTop = savedScrolls[uOrd.id];
+        if (boxDom2) {
+          if (prev2 === undefined) boxDom2.scrollTop = boxDom2.scrollHeight;
+          else if (hadNew2 && isChatNearBottom(boxDom2)) boxDom2.scrollTop = boxDom2.scrollHeight;
+          else if (typeof savedScrolls[oItem2.id] === 'number') boxDom2.scrollTop = savedScrolls[oItem2.id];
         }
       }
     }
 
-    function updateOrderStatus(orderId, newStatus) {
-      var targetOrder = null;
-      for (var i = 0; i < allOrdersList.length; i++) {
-        if (allOrdersList[i].id === orderId) { targetOrder = allOrdersList[i]; break; }
-      }
-      if (!targetOrder) return;
-
-      var wasDelivered = (targetOrder.status === 'delivered');
-      targetOrder.status = newStatus;
-
-      if (newStatus === 'delivered' && !wasDelivered) {
-        var orderClientCedula = (targetOrder.client && targetOrder.client.cedula)
-          ? targetOrder.client.cedula
-          : '';
-        incrementClientDeliveredCount(orderClientCedula);
-      }
-
-      renderAdminOrders();
-      showOrderStatusUI();
-      if (targetOrder.firestoreId && !targetOrder.firestoreId.startsWith('local_')) {
-        try {
-          var db = window.db, fc = window.firebaseCollections;
-          fc.updateDoc(fc.doc(db, 'orders', targetOrder.firestoreId), { status: newStatus }).catch(function(){});
-        } catch(e){}
-      }
-      showAlert('Estatus actualizado a: ' + newStatus, 'success');
-    }
-
-    function openReceiptZoom(base64) {
-      document.getElementById('zoomed-receipt-img').src = base64;
-      document.getElementById('receipt-zoom-modal').classList.remove('hidden');
-    }
-
-    function closeReceiptZoom() { document.getElementById('receipt-zoom-modal').classList.add('hidden'); }
-
-    function previewReceiptImage(input) {
-      if (!input.files || !input.files[0]) { currentReceiptBase64 = null; return; }
-      var file = input.files[0];
-      if (!file.type.startsWith('image/')) { showAlert('Solo se permiten archivos de imagen.', 'error'); input.value = ''; currentReceiptBase64 = null; return; }
-      var reader = new FileReader();
-      reader.onload = function(e) {
-        currentReceiptBase64 = e.target.result;
-        var previewImg = document.getElementById('receipt-preview-img');
-        var previewContainer = document.getElementById('receipt-preview-container');
-        if (previewImg && previewContainer) { previewImg.src = currentReceiptBase64; previewContainer.classList.remove('hidden'); }
-      };
-      reader.readAsDataURL(file);
-    }
-
     function closeDailyShift() {
-      var totalUsd = 0, totalBs = 0, bankTotals = {}, orderCount = 0;
+      if (allOrdersList.length === 0) { showAlert('No hay pedidos registrados en esta jornada.', 'error'); return; }
+      var totalUsd = 0, totalBs = 0, totalDeliveryUsd = 0, bankTotals = {}, orderCount = allOrdersList.length;
       for (var i = 0; i < allOrdersList.length; i++) {
-        var ord = allOrdersList[i];
-        orderCount++;
-        totalUsd += (ord.total || 0);
-        var montoBs = ord.amountBs || 0;
-        totalBs += montoBs;
-        var bank = ord.bank || 'NO ESPECIFICADO';
-        bankTotals[bank] = (bankTotals[bank] || 0) + montoBs;
+        var ord = allOrdersList[i], ordUsd = ord.total || 0, ordBs = ord.amountBs || (ordUsd * exchangeRate);
+        totalUsd += ordUsd;
+        totalBs += ordBs;
+        totalDeliveryUsd += (ord.deliveryCost || DELIVERY_COST_USD);
+        var bName = ord.bank || 'Sin especificar';
+        bankTotals[bName] = (bankTotals[bName] || 0) + ordBs;
       }
       var bankHtml = '';
-      var bankKeys = Object.keys(bankTotals);
-      for (var j = 0; j < bankKeys.length; j++) {
-        bankHtml += '<li>• ' + escapeHtml(bankKeys[j]) + ': <strong>' + formatBsCurrency(bankTotals[bankKeys[j]]) + ' Bs.</strong></li>';
-      }
-      if (bankHtml === '') bankHtml = '<li>No hubo ingresos registrados en bancos hoy.</li>';
-      currentShiftData = {
-        date: formatVenezuelaDateTime(new Date()),
-        orderCount: orderCount,
-        totalUsd: totalUsd,
-        totalBs: totalBs,
-        bankTotals: bankTotals
-      };
-      document.getElementById('shift-modal-body').innerHTML = '<p><strong>Fecha Cierre:</strong> ' + escapeHtml(currentShiftData.date) + '</p><p><strong>Total Pedidos:</strong> ' + orderCount + '</p><p><strong>Total Ingresos ($):</strong> $' + totalUsd.toFixed(2) + '</p><p><strong>Total Ingresos (Bs.):</strong> ' + formatBsCurrency(totalBs) + ' Bs.</p><div style="margin-top:8px;"><strong>Ingresos por Banco:</strong><ul style="list-style:none; margin-top:4px; padding-left:4px;">' + bankHtml + '</ul></div>';
+      for (var bankKey in bankTotals) if (bankTotals.hasOwnProperty(bankKey)) bankHtml += '<li>🏦 <strong>' + escapeHtml(bankKey) + ':</strong> ' + formatBsCurrency(bankTotals[bankKey]) + ' Bs.</li>';
+      currentShiftData = { date: formatVenezuelaDateTime(new Date()), orderCount: orderCount, totalUsd: totalUsd, totalBs: totalBs, totalDeliveryUsd: totalDeliveryUsd, bankTotals: bankTotals };
+      var bodyHtml = '<p><strong>Fecha y Hora de Cierre:</strong> ' + escapeHtml(currentShiftData.date) + '</p><p><strong>Total Pedidos:</strong> ' + orderCount + '</p><p><strong>Total Recaudado ($):</strong> <span style="color:var(--pink-accent); font-weight:bold;">$' + totalUsd.toFixed(2) + '</span></p><p><strong>Total Delivery ($):</strong> $' + totalDeliveryUsd.toFixed(2) + '</p><p><strong>Total Recaudado (Bs.):</strong> <strong style="color:var(--green-success);">' + formatBsCurrency(totalBs) + ' Bs.</strong></p><hr style="margin:8px 0;"><p><strong>Desglose por Banco del Cliente:</strong></p><ul style="list-style:none; margin-top:4px;">' + (bankHtml || '<li>Ninguno</li>') + '</ul>';
+      document.getElementById('shift-modal-body').innerHTML = bodyHtml;
       document.getElementById('shift-modal').classList.remove('hidden');
-    }
-
-    function confirmAndResetShift() {
-      var db = window.db, fc = window.firebaseCollections;
-      showLoadingModal('Cerrando negocio y reiniciando jornada...');
-      document.getElementById('shift-modal').classList.add('hidden');
-      isStoreOpen = false;
-      saveConfigToFirebase();
-      updateStoreButtonUI();
-      fc.getDocs(fc.collection(db, 'orders')).then(function(snapshot) {
-        var deletePromises = [];
-        snapshot.forEach(function(docSnap) { deletePromises.push(fc.deleteDoc(fc.doc(db, 'orders', docSnap.id))); });
-        return Promise.all(deletePromises);
-      }).then(function() {
-        allOrdersList = [];
-        previousOrdersCount = 0;
-        prevOrderChatCounts = {};
-        hideLoadingModal();
-        renderAdminOrders();
-        showOrderStatusUI();
-        renderCatalog();
-        showAlert('¡Jornada cerrada y negocio puesto en CERRADO!', 'success');
-      }).catch(function() { hideLoadingModal(); showAlert('Error al limpiar la nube en el cierre.', 'error'); });
-    }
-
-    function exportShiftExcel() {
-      if (!currentShiftData) return;
-      var csvLines = ['Concepto;Valor', 'Fecha de Cierre;' + currentShiftData.date, 'Total Pedidos;' + currentShiftData.orderCount, 'Total Ingresos ($);' + currentShiftData.totalUsd.toFixed(2), 'Total Ingresos (Bs.);' + formatBsCurrency(currentShiftData.totalBs), '', 'Banco;Monto (Bs.)'];
-      var bankKeys = Object.keys(currentShiftData.bankTotals);
-      for (var i = 0; i < bankKeys.length; i++) csvLines.push(bankKeys[i] + ';' + formatBsCurrency(currentShiftData.bankTotals[bankKeys[i]]));
-      var csvContent = '\uFEFF' + csvLines.join('\n');
-      var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      var url = URL.createObjectURL(blob);
-      var link = document.createElement('a');
-      link.setAttribute('href', url);
-      link.setAttribute('download', 'Cierre_Jornada_Porkys_' + new Date().toISOString().slice(0, 10) + '.csv');
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
     }
 
     function closeShiftModal() { document.getElementById('shift-modal').classList.add('hidden'); }
 
+    function confirmAndResetShift() {
+      showLoadingModal('Cerrando negocio...');
+      var db = window.db, fc = window.firebaseCollections;
+      var deletePromises = [];
+      for (var i = 0; i < allOrdersList.length; i++) {
+        var o = allOrdersList[i];
+        if (o.firestoreId && !o.firestoreId.startsWith('local_')) deletePromises.push(fc.deleteDoc(fc.doc(db, 'orders', o.firestoreId)));
+      }
+      Promise.all(deletePromises).then(function() {
+        isStoreOpen = false;
+        allOrdersList = [];
+        previousOrdersCount = 0;
+        hasLoadedInitialOrders = false;
+        prevOrderChatCounts = {};
+        saveConfigToFirebase();
+        updateStoreButtonUI();
+        renderAdminOrders();
+        closeShiftModal();
+        hideLoadingModal();
+        showAlert('¡Jornada cerrada y negocio puesto en modo CERRADO!', 'success');
+      }).catch(function() {
+        hideLoadingModal();
+        showAlert('Error al cerrar jornada en la nube.', 'error');
+      });
+    }
+
+    function exportShiftExcel() {
+      if (!currentShiftData) return;
+      var lines = ['REPORTE DE CIERRE DE JORNADA - PORKYS C.A', 'Fecha,' + currentShiftData.date, 'Total Pedidos,' + currentShiftData.orderCount, 'Total Recaudado ($),' + currentShiftData.totalUsd.toFixed(2), 'Total Delivery ($),' + currentShiftData.totalDeliveryUsd.toFixed(2), 'Total Recaudado (Bs.),' + currentShiftData.totalBs.toFixed(2), '', 'BANCO CLIENTE,MONTO (BS.)'];
+      for (var bankKey in currentShiftData.bankTotals) if (currentShiftData.bankTotals.hasOwnProperty(bankKey)) lines.push('"' + bankKey + '",' + currentShiftData.bankTotals[bankKey].toFixed(2));
+      var blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' }), url = URL.createObjectURL(blob), link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', 'Cierre_Porkys_' + new Date().toISOString().slice(0, 10) + '.csv');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showAlert('Reporte CSV descargado con éxito.', 'success');
+    }
+
+    function previewReceiptImage(input) {
+      var file = input.files[0];
+      if (!file) { currentReceiptBase64 = null; return; }
+      if (file.size > 2 * 1024 * 1024) { showAlert('El comprobante es muy pesado (Máx 2MB).', 'error'); input.value = ''; return; }
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        currentReceiptBase64 = e.target.result;
+        var previewContainer = document.getElementById('receipt-preview-container'), previewImg = document.getElementById('receipt-preview-img');
+        if (previewContainer && previewImg) { previewImg.src = currentReceiptBase64; previewContainer.classList.remove('hidden'); }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function zoomReceipt(orderId) {
+      var order = null;
+      for (var i = 0; i < allOrdersList.length; i++) if (allOrdersList[i].id === orderId) { order = allOrdersList[i]; break; }
+      if (order && order.receiptBase64) {
+        document.getElementById('zoomed-receipt-img').src = order.receiptBase64;
+        document.getElementById('receipt-zoom-modal').classList.remove('hidden');
+      }
+    }
+
+    function closeReceiptZoom() { document.getElementById('receipt-zoom-modal').classList.add('hidden'); }
     function showLoadingModal(msg) {
-      var modal = document.getElementById('loading-modal');
-      var txt = document.getElementById('loading-modal-text');
-      if (txt && msg) txt.textContent = msg;
-      if (modal) modal.classList.remove('hidden');
+      var textEl = document.getElementById('loading-modal-text');
+      if (textEl) textEl.textContent = msg || 'Procesando...';
+      document.getElementById('loading-modal').classList.remove('hidden');
     }
+    function hideLoadingModal() { document.getElementById('loading-modal').classList.add('hidden'); }
 
-    function hideLoadingModal() {
-      var modal = document.getElementById('loading-modal');
-      if (modal) modal.classList.add('hidden');
-    }
-
+    window.addEventListener('firebase-ready', function() { initFirebaseSync(); });
     window.addEventListener('DOMContentLoaded', function() {
-      if (window.db && window.firebaseCollections) initFirebaseSync();
-      else window.addEventListener('firebase-ready', initFirebaseSync, { once: true });
+      updateClientBankSelect();
+      updateStoreReceiverBanksDisplay();
       updatePushNotificationStatusUI();
       updateDailyOffersUI();
       updateCasheaUI();
