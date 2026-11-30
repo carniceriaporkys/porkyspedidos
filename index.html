@@ -1008,12 +1008,12 @@
           </svg>
         </div>
 
-        <h2 class="home-title">🎄 ¡Carnes para tus hallacas, pernil, pan de jamón, bebidas y más a tu puerta!</h2>
-        <p class="home-subtitle">Celebra esta Navidad sin hacer colas: arma tu pedido desde casa y recíbelo rápido.</p>
+        <h2 id="home-hero-title" class="home-title">🎄 ¡Carnes para tus hallacas, pernil, bebidas y más a tu puerta!</h2>
+        <p id="home-hero-subtitle" class="home-subtitle">Celebra esta Navidad sin hacer colas: arma tu pedido desde casa y recíbelo rápido.</p>
 
         <div class="home-perks-strip">
           <span class="home-perk-chip">🥩 Guiso y Pernil</span>
-          <span class="home-perk-chip">🥂 Bebidas Navideñas</span>
+          <span class="home-perk-chip">🥂 Bebidas</span>
           <span class="home-perk-chip">💳 Pago Móvil y Cashea</span>
           <span class="home-perk-chip">🎁 Ofertas de Navidad</span>
         </div>
@@ -1255,10 +1255,10 @@
           </div>
         </div>
 
-        <div class="xmas-hallaca-banner">
+        <div id="xmas-special-banner" class="xmas-hallaca-banner hidden">
           <div>
-            <strong style="display:block; font-size:0.84rem;">🎄 Especial Navidad en Porkys C.A</strong>
-            <span style="font-size:0.75rem; opacity:0.95;">Carne para guiso, cochino, pollo, pasas, aceitunas, alcaparras y bebidas.</span>
+            <strong id="xmas-special-title" style="display:block; font-size:0.84rem;">🎄 Especial Navidad en Porkys C.A</strong>
+            <span id="xmas-special-desc" style="font-size:0.75rem; opacity:0.95;">Carne para guiso, cochino, pollo, pasas, aceitunas, alcaparras y bebidas.</span>
           </div>
           <button type="button" class="xmas-hallaca-btn" onclick="filterChristmasEssentials()">🎅 Ver Especial</button>
         </div>
@@ -1441,7 +1441,7 @@
     </section>
 
     <section id="screen-login-admin" class="screen hidden">
-      <h2>Acceso a Comercio</h2>
+      <h2>Acceso a Comercio (Firebase Auth)</h2>
       <form id="form-login-admin" onsubmit="handleLoginAdmin(event)">
         <div class="form-group">
           <label for="admin-email">Correo de Administrador:</label>
@@ -1585,6 +1585,38 @@
           <div style="display: flex; gap: 6px;">
             <button type="button" class="btn btn-success" style="flex: 1; margin-top: 0;" onclick="saveDailyOffers()">📢 Publicar Ofertas</button>
             <button type="button" class="btn btn-back" style="width: auto; margin-top: 0;" onclick="clearDailyOffers()">🗑️ Quitar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-box" style="padding: 8px; background: #fff9f2; border: 1.5px solid #f9ca24; border-radius: 8px; margin-bottom: 10px;">
+        <button type="button" class="collapsible-btn" onclick="toggleBox('box-home-xmas')" style="width:100%; text-align:left; background:none; border:none; font-weight:bold; cursor:pointer; display:flex; justify-content:space-between; align-items:center;"><span>🎄 Portada y Especial de Navidad</span> <span>▼</span></button>
+        <div id="box-home-xmas" class="collapsible-content hidden" style="margin-top: 8px;">
+          <div class="form-group" style="margin-bottom: 6px;">
+            <label for="admin-home-title-input">Mensaje principal de portada:</label>
+            <textarea id="admin-home-title-input" rows="2" placeholder="Ej: 🎄 ¡Carnes para tus hallacas, pernil, bebidas y más a tu puerta!"></textarea>
+          </div>
+          <div class="form-group" style="margin-bottom: 10px;">
+            <label for="admin-home-subtitle-input">Subtítulo de portada:</label>
+            <input type="text" id="admin-home-subtitle-input" placeholder="Ej: Celebra esta Navidad sin hacer colas: arma tu pedido desde casa y recíbelo rápido.">
+          </div>
+          <div style="border-top: 1px dashed #eccc68; padding-top: 8px; margin-top: 8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
+              <label for="admin-xmas-special-enabled" style="font-size:0.84rem; font-weight:bold; margin:0;">Activar banner "Especial Navidad" en el catálogo:</label>
+              <input type="checkbox" id="admin-xmas-special-enabled" style="width:18px; height:18px; cursor:pointer;">
+            </div>
+            <div class="form-group" style="margin-bottom: 6px;">
+              <label for="admin-xmas-title-input">Título del Especial de Navidad:</label>
+              <input type="text" id="admin-xmas-title-input" placeholder="Ej: 🎄 Especial Navidad en Porkys C.A">
+            </div>
+            <div class="form-group" style="margin-bottom: 8px;">
+              <label for="admin-xmas-desc-input">Descripción del Especial de Navidad:</label>
+              <textarea id="admin-xmas-desc-input" rows="2" placeholder="Ej: Carne para guiso, cochino, pollo, pasas, aceitunas, alcaparras y bebidas."></textarea>
+            </div>
+          </div>
+          <div style="display: flex; gap: 6px;">
+            <button type="button" class="btn btn-success" style="flex: 1; margin-top: 0;" onclick="saveHomeAndXmasSettings()">💾 Guardar Portada y Especial</button>
+            <button type="button" class="btn btn-back" style="width: auto; margin-top: 0;" onclick="resetHomeAndXmasDefaults()" title="Restaurar textos por defecto">↺ Por defecto</button>
           </div>
         </div>
       </div>
@@ -1990,6 +2022,15 @@
     var dailyOffersText = '';
     var casheaEnabled = true;
     var casheaInfoText = 'Aceptamos Cashea según condiciones vigentes del comercio. Escríbenos por el chat si deseas coordinar.';
+    var DEFAULT_HOME_HERO_TITLE = '🎄 ¡Carnes para tus hallacas, pernil, bebidas y más a tu puerta!';
+    var DEFAULT_HOME_HERO_SUBTITLE = 'Celebra esta Navidad sin hacer colas: arma tu pedido desde casa y recíbelo rápido.';
+    var DEFAULT_XMAS_SPECIAL_TITLE = '🎄 Especial Navidad en Porkys C.A';
+    var DEFAULT_XMAS_SPECIAL_DESC = 'Carne para guiso, cochino, pollo, pasas, aceitunas, alcaparras y bebidas.';
+    var homeHeroTitle = DEFAULT_HOME_HERO_TITLE;
+    var homeHeroSubtitle = DEFAULT_HOME_HERO_SUBTITLE;
+    var xmasSpecialEnabled = false;
+    var xmasSpecialTitle = DEFAULT_XMAS_SPECIAL_TITLE;
+    var xmasSpecialDesc = DEFAULT_XMAS_SPECIAL_DESC;
     var currentReceiptBase64 = null;
     var notificationSoundType = 'cash';
     var sharedAudioCtx = null;
@@ -3108,6 +3149,80 @@
       showAlert('Información de Cashea actualizada en vivo.', 'success');
     }
 
+    function updateHomeAndXmasUI() {
+      var heroTitleEl = document.getElementById('home-hero-title');
+      var heroSubtitleEl = document.getElementById('home-hero-subtitle');
+      var xmasBanner = document.getElementById('xmas-special-banner');
+      var xmasTitleEl = document.getElementById('xmas-special-title');
+      var xmasDescEl = document.getElementById('xmas-special-desc');
+
+      var titleInput = document.getElementById('admin-home-title-input');
+      var subtitleInput = document.getElementById('admin-home-subtitle-input');
+      var enabledCheckbox = document.getElementById('admin-xmas-special-enabled');
+      var xmasTitleInput = document.getElementById('admin-xmas-title-input');
+      var xmasDescInput = document.getElementById('admin-xmas-desc-input');
+
+      var activeTitle = (homeHeroTitle && homeHeroTitle.trim() !== '') ? homeHeroTitle : DEFAULT_HOME_HERO_TITLE;
+      var activeSubtitle = (homeHeroSubtitle && homeHeroSubtitle.trim() !== '') ? homeHeroSubtitle : DEFAULT_HOME_HERO_SUBTITLE;
+      var activeXmasTitle = (xmasSpecialTitle && xmasSpecialTitle.trim() !== '') ? xmasSpecialTitle : DEFAULT_XMAS_SPECIAL_TITLE;
+      var activeXmasDesc = (xmasSpecialDesc && xmasSpecialDesc.trim() !== '') ? xmasSpecialDesc : DEFAULT_XMAS_SPECIAL_DESC;
+
+      if (heroTitleEl) heroTitleEl.textContent = activeTitle;
+      if (heroSubtitleEl) heroSubtitleEl.textContent = activeSubtitle;
+      if (xmasTitleEl) xmasTitleEl.textContent = activeXmasTitle;
+      if (xmasDescEl) xmasDescEl.textContent = activeXmasDesc;
+      if (xmasBanner) xmasBanner.classList.toggle('hidden', !xmasSpecialEnabled);
+
+      if (titleInput && document.activeElement !== titleInput) titleInput.value = activeTitle;
+      if (subtitleInput && document.activeElement !== subtitleInput) subtitleInput.value = activeSubtitle;
+      if (enabledCheckbox && document.activeElement !== enabledCheckbox) enabledCheckbox.checked = !!xmasSpecialEnabled;
+      if (xmasTitleInput && document.activeElement !== xmasTitleInput) xmasTitleInput.value = activeXmasTitle;
+      if (xmasDescInput && document.activeElement !== xmasDescInput) xmasDescInput.value = activeXmasDesc;
+    }
+
+    function saveHomeAndXmasSettings() {
+      var titleInput = document.getElementById('admin-home-title-input');
+      var subtitleInput = document.getElementById('admin-home-subtitle-input');
+      var enabledCheckbox = document.getElementById('admin-xmas-special-enabled');
+      var xmasTitleInput = document.getElementById('admin-xmas-title-input');
+      var xmasDescInput = document.getElementById('admin-xmas-desc-input');
+
+      homeHeroTitle = (titleInput && titleInput.value.trim()) ? titleInput.value.trim() : DEFAULT_HOME_HERO_TITLE;
+      homeHeroSubtitle = (subtitleInput && subtitleInput.value.trim()) ? subtitleInput.value.trim() : DEFAULT_HOME_HERO_SUBTITLE;
+      xmasSpecialEnabled = enabledCheckbox ? !!enabledCheckbox.checked : false;
+      xmasSpecialTitle = (xmasTitleInput && xmasTitleInput.value.trim()) ? xmasTitleInput.value.trim() : DEFAULT_XMAS_SPECIAL_TITLE;
+      xmasSpecialDesc = (xmasDescInput && xmasDescInput.value.trim()) ? xmasDescInput.value.trim() : DEFAULT_XMAS_SPECIAL_DESC;
+
+      saveConfigToFirebase();
+      updateHomeAndXmasUI();
+      showAlert(
+        xmasSpecialEnabled
+          ? 'Portada guardada y Especial de Navidad ACTIVADO en vivo.'
+          : 'Portada guardada y Especial de Navidad oculto.',
+        'success'
+      );
+    }
+
+    function resetHomeAndXmasDefaults() {
+      homeHeroTitle = DEFAULT_HOME_HERO_TITLE;
+      homeHeroSubtitle = DEFAULT_HOME_HERO_SUBTITLE;
+      xmasSpecialTitle = DEFAULT_XMAS_SPECIAL_TITLE;
+      xmasSpecialDesc = DEFAULT_XMAS_SPECIAL_DESC;
+
+      var titleInput = document.getElementById('admin-home-title-input');
+      var subtitleInput = document.getElementById('admin-home-subtitle-input');
+      var xmasTitleInput = document.getElementById('admin-xmas-title-input');
+      var xmasDescInput = document.getElementById('admin-xmas-desc-input');
+      if (titleInput) titleInput.value = homeHeroTitle;
+      if (subtitleInput) subtitleInput.value = homeHeroSubtitle;
+      if (xmasTitleInput) xmasTitleInput.value = xmasSpecialTitle;
+      if (xmasDescInput) xmasDescInput.value = xmasSpecialDesc;
+
+      saveConfigToFirebase();
+      updateHomeAndXmasUI();
+      showAlert('Textos de portada y Especial de Navidad restaurados por defecto.', 'success');
+    }
+
     function processPreOrderChatsSnapshot(snapshotList) {
       preOrderChatsMap = {};
       var currentMap = {};
@@ -3581,6 +3696,11 @@
           dailyOffersText = (typeof data.dailyOffers === 'string') ? data.dailyOffers : '';
           if (typeof data.casheaEnabled === 'boolean') casheaEnabled = data.casheaEnabled;
           if (typeof data.casheaInfo === 'string') casheaInfoText = data.casheaInfo;
+          homeHeroTitle = (typeof data.homeHeroTitle === 'string' && data.homeHeroTitle.trim() !== '') ? data.homeHeroTitle : DEFAULT_HOME_HERO_TITLE;
+          homeHeroSubtitle = (typeof data.homeHeroSubtitle === 'string' && data.homeHeroSubtitle.trim() !== '') ? data.homeHeroSubtitle : DEFAULT_HOME_HERO_SUBTITLE;
+          xmasSpecialEnabled = (typeof data.xmasSpecialEnabled === 'boolean') ? data.xmasSpecialEnabled : false;
+          xmasSpecialTitle = (typeof data.xmasSpecialTitle === 'string' && data.xmasSpecialTitle.trim() !== '') ? data.xmasSpecialTitle : DEFAULT_XMAS_SPECIAL_TITLE;
+          xmasSpecialDesc = (typeof data.xmasSpecialDesc === 'string' && data.xmasSpecialDesc.trim() !== '') ? data.xmasSpecialDesc : DEFAULT_XMAS_SPECIAL_DESC;
           if (data.tierMessages && typeof data.tierMessages === 'object') {
             for (var tmKey in data.tierMessages) {
               if (Object.prototype.hasOwnProperty.call(data.tierMessages, tmKey)) {
@@ -3591,6 +3711,7 @@
 
           updateDailyOffersUI();
           updateCasheaUI();
+          updateHomeAndXmasUI();
           updateTierMessagesAdminUI();
           updateStoreReceiverBanksDisplay();
           updateCartUI();
@@ -3736,6 +3857,11 @@
             dailyOffers: dailyOffersText,
             casheaEnabled: casheaEnabled,
             casheaInfo: casheaInfoText,
+            homeHeroTitle: homeHeroTitle,
+            homeHeroSubtitle: homeHeroSubtitle,
+            xmasSpecialEnabled: xmasSpecialEnabled,
+            xmasSpecialTitle: xmasSpecialTitle,
+            xmasSpecialDesc: xmasSpecialDesc,
             tierMessages: tierCustomMessages
           },
           catalogProducts: catalogProducts,
@@ -3821,6 +3947,11 @@
         if (typeof st.dailyOffers === 'string') dailyOffersText = st.dailyOffers;
         if (typeof st.casheaEnabled === 'boolean') casheaEnabled = st.casheaEnabled;
         if (typeof st.casheaInfo === 'string') casheaInfoText = st.casheaInfo;
+        if (typeof st.homeHeroTitle === 'string' && st.homeHeroTitle.trim() !== '') homeHeroTitle = st.homeHeroTitle;
+        if (typeof st.homeHeroSubtitle === 'string' && st.homeHeroSubtitle.trim() !== '') homeHeroSubtitle = st.homeHeroSubtitle;
+        if (typeof st.xmasSpecialEnabled === 'boolean') xmasSpecialEnabled = st.xmasSpecialEnabled;
+        if (typeof st.xmasSpecialTitle === 'string' && st.xmasSpecialTitle.trim() !== '') xmasSpecialTitle = st.xmasSpecialTitle;
+        if (typeof st.xmasSpecialDesc === 'string' && st.xmasSpecialDesc.trim() !== '') xmasSpecialDesc = st.xmasSpecialDesc;
         if (st.tierMessages && typeof st.tierMessages === 'object') {
           for (var k in st.tierMessages) {
             if (Object.prototype.hasOwnProperty.call(st.tierMessages, k)) {
@@ -3839,6 +3970,11 @@
           dailyOffers: dailyOffersText,
           casheaEnabled: casheaEnabled,
           casheaInfo: casheaInfoText,
+          homeHeroTitle: homeHeroTitle,
+          homeHeroSubtitle: homeHeroSubtitle,
+          xmasSpecialEnabled: xmasSpecialEnabled,
+          xmasSpecialTitle: xmasSpecialTitle,
+          xmasSpecialDesc: xmasSpecialDesc,
           tierMessages: tierCustomMessages
         }, { merge: true }));
       }
@@ -3912,6 +4048,7 @@
         updateStoreButtonUI();
         updateDailyOffersUI();
         updateCasheaUI();
+        updateHomeAndXmasUI();
         updateTierMessagesAdminUI();
         updateStoreReceiverBanksDisplay();
         renderAdminStoreBanksList();
@@ -3954,6 +4091,11 @@
         dailyOffers: dailyOffersText,
         casheaEnabled: casheaEnabled,
         casheaInfo: casheaInfoText,
+        homeHeroTitle: homeHeroTitle,
+        homeHeroSubtitle: homeHeroSubtitle,
+        xmasSpecialEnabled: xmasSpecialEnabled,
+        xmasSpecialTitle: xmasSpecialTitle,
+        xmasSpecialDesc: xmasSpecialDesc,
         tierMessages: tierCustomMessages
       }, { merge: true });
     }
@@ -5961,7 +6103,7 @@
       if (sInput) sInput.value = '';
       updateActiveCategoryButtonsUI();
       renderCatalog();
-      var keywords = ['hallaca', 'pernil', 'cochino', 'cerdo', 'pulpa', 'pechuga', 'pollo', 'gallina', 'aceituna', 'alcaparra', 'pasa', 'onoto', 'harina', 'jamon', 'jamón', 'queso', 'refresco', 'malta', 'cerveza', 'vino', 'ponche', 'pan'];
+      var keywords = ['hallaca', 'pernil', 'cochino', 'cerdo', 'pulpa', 'pechuga', 'pollo', 'gallina', 'aceituna', 'alcaparra', 'pasa', 'onoto', 'harina', 'jamon', 'jamón', 'queso', 'refresco', 'malta', 'cerveza', 'vino', 'ponche', 'pan de jamon', 'pan de jamón'];
       var container = document.getElementById('product-list');
       if (!container) return;
       var matched = [];
@@ -6003,6 +6145,7 @@
     }
 
     initChristmasSnowEffect();
+    updateHomeAndXmasUI();
 
     window.addEventListener('firebase-ready', function() { initFirebaseSync(); });
   </script>
