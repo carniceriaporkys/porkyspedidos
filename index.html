@@ -752,30 +752,203 @@
       font-weight: 700;
       padding: 6px 10px;
     }
+
+    /* === ARREGLOS NAVIDEÑOS PORKYS C.A === */
+    :root {
+      --xmas-red: #d63031;
+      --xmas-red-dark: #a61c1c;
+      --xmas-green: #007a3d;
+      --xmas-green-light: #2ed573;
+      --xmas-gold: #f9ca24;
+    }
+
+    body {
+      background-color: #f4f6f4;
+      background-image:
+        radial-gradient(circle at 12px 12px, rgba(214, 48, 49, 0.05) 2px, transparent 0),
+        radial-gradient(circle at 36px 36px, rgba(0, 122, 61, 0.05) 2px, transparent 0);
+      background-size: 48px 48px;
+    }
+
+    .app-header {
+      background: linear-gradient(135deg, #b71540 0%, #d63031 50%, #006266 100%);
+      position: relative;
+      overflow: hidden;
+      padding-top: 22px;
+      border-bottom: 3px solid var(--xmas-gold);
+    }
+
+    /* Guirnalda de bombillos navideños en el header */
+    .xmas-lights-garland {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 18px;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 5;
+      border-top: 2px solid #1e272e;
+    }
+
+    .xmas-bulb {
+      width: 9px;
+      height: 13px;
+      border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+      margin-top: -1px;
+      position: relative;
+      animation: xmasTwinkle 1.6s infinite alternate;
+    }
+
+    .xmas-bulb::before {
+      content: "";
+      position: absolute;
+      top: -3px;
+      left: 2px;
+      width: 5px;
+      height: 3px;
+      background: #2f3542;
+      border-radius: 1px;
+    }
+
+    .xmas-bulb.red { background: #ff4757; box-shadow: 0 2px 8px #ff4757; animation-delay: 0s; }
+    .xmas-bulb.gold { background: #ffeaa7; box-shadow: 0 2px 8px #f9ca24; animation-delay: 0.4s; }
+    .xmas-bulb.green { background: #2ed573; box-shadow: 0 2px 8px #2ed573; animation-delay: 0.8s; }
+    .xmas-bulb.blue { background: #70a1ff; box-shadow: 0 2px 8px #1e90ff; animation-delay: 1.2s; }
+
+    @keyframes xmasTwinkle {
+      0% { opacity: 0.45; transform: scale(0.92); }
+      100% { opacity: 1; transform: scale(1.08); }
+    }
+
+    /* Copos de nieve suaves en pantalla */
+    .xmas-snow-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1400;
+    }
+
+    .xmas-snowflake {
+      position: fixed;
+      top: -20px;
+      color: #ffffff;
+      text-shadow: 0 1px 4px rgba(0, 98, 102, 0.35);
+      user-select: none;
+      animation: xmasSnowFall linear infinite;
+    }
+
+    @keyframes xmasSnowFall {
+      0% { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0.85; }
+      50% { transform: translateY(50vh) translateX(14px) rotate(180deg); opacity: 0.9; }
+      100% { transform: translateY(105vh) translateX(-10px) rotate(360deg); opacity: 0.2; }
+    }
+
+    .home-showcase {
+      background: linear-gradient(160deg, #fff5f5 0%, #ffffff 50%, #f0fff4 100%);
+      border: 2px solid #f9ca24;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .xmas-corner-holly {
+      position: absolute;
+      top: 8px;
+      font-size: 1.25rem;
+      pointer-events: none;
+    }
+    .xmas-corner-holly.left { left: 10px; }
+    .xmas-corner-holly.right { right: 10px; }
+
+    .home-season-banner {
+      background: linear-gradient(135deg, #d63031, #007a3d);
+      color: #ffffff;
+      border: 1.5px solid #f9ca24;
+    }
+
+    .role-choice-client {
+      background: linear-gradient(135deg, #c0392b 0%, #d63031 60%, #e17055 100%);
+      border: 1.5px solid #ffeaa7;
+    }
+
+    .role-choice-admin {
+      background: linear-gradient(135deg, #006266 0%, #007a3d 100%);
+      border: 1.5px solid #ffeaa7;
+    }
+
+    .xmas-hallaca-banner {
+      background: linear-gradient(135deg, #006266 0%, #007a3d 55%, #b71540 100%);
+      color: #ffffff;
+      border: 2px solid #f9ca24;
+      border-radius: 12px;
+      padding: 9px 12px;
+      margin-bottom: 12px;
+      font-size: 0.82rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(0, 122, 61, 0.2);
+    }
+
+    .xmas-hallaca-btn {
+      background: #f9ca24;
+      color: #2f3542;
+      border: none;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
   </style>
 </head>
 <body>
+  <div id="xmas-snow-layer" class="xmas-snow-layer" aria-hidden="true"></div>
   <div id="offline-network-banner" class="offline-banner hidden">⚠️ Sin conexión a internet — Reconectando con Porkys C.A...</div>
 
   <header class="app-header">
+    <div class="xmas-lights-garland" aria-hidden="true">
+      <span class="xmas-bulb red"></span>
+      <span class="xmas-bulb gold"></span>
+      <span class="xmas-bulb green"></span>
+      <span class="xmas-bulb blue"></span>
+      <span class="xmas-bulb red"></span>
+      <span class="xmas-bulb gold"></span>
+      <span class="xmas-bulb green"></span>
+      <span class="xmas-bulb blue"></span>
+      <span class="xmas-bulb red"></span>
+      <span class="xmas-bulb gold"></span>
+      <span class="xmas-bulb green"></span>
+      <span class="xmas-bulb blue"></span>
+    </div>
     <div class="header-branding">
       <div class="brand-line"></div>
-      <div class="pig-badge-icon">
+      <div class="pig-badge-icon" style="border: 2.5px solid #f9ca24;">
         <svg class="pig-svg-draw" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="32" cy="34" r="22" stroke="#ff4757" stroke-width="3.5" fill="#fff" />
-          <path d="M14 20C10 10 20 8 24 16" stroke="#ff4757" stroke-width="3" stroke-linecap="round" fill="#ff6b81" />
-          <path d="M50 20C54 10 44 8 40 16" stroke="#ff4757" stroke-width="3" stroke-linecap="round" fill="#ff6b81" />
-          <ellipse cx="32" cy="38" rx="9" ry="6.5" stroke="#ff4757" stroke-width="3" fill="#ffeaa7" />
-          <circle cx="28.5" cy="38" r="1.8" fill="#ff4757" />
-          <circle cx="35.5" cy="38" r="1.8" fill="#ff4757" />
-          <circle cx="23" cy="28" r="2.5" fill="#2f3542" />
-          <circle cx="41" cy="28" r="2.5" fill="#2f3542" />
+          <circle cx="32" cy="36" r="21" stroke="#d63031" stroke-width="3.5" fill="#fff" />
+          <path d="M14 23C10 13 20 11 24 19" stroke="#d63031" stroke-width="3" stroke-linecap="round" fill="#ff6b81" />
+          <path d="M50 23C54 13 44 11 40 19" stroke="#d63031" stroke-width="3" stroke-linecap="round" fill="#ff6b81" />
+          <path d="M19 19C22 7 41 6 47 16L52 21" fill="#d63031" stroke="#2f3542" stroke-width="2" stroke-linejoin="round"/>
+          <rect x="17" y="17" width="30" height="5" rx="2.5" fill="#ffffff" stroke="#2f3542" stroke-width="1.8"/>
+          <circle cx="52" cy="21" r="3.5" fill="#ffffff" stroke="#2f3542" stroke-width="1.8"/>
+          <ellipse cx="32" cy="40" rx="9" ry="6.5" stroke="#d63031" stroke-width="3" fill="#ffeaa7" />
+          <circle cx="28.5" cy="40" r="1.8" fill="#d63031" />
+          <circle cx="35.5" cy="40" r="1.8" fill="#d63031" />
+          <circle cx="23" cy="30" r="2.5" fill="#2f3542" />
+          <circle cx="41" cy="30" r="2.5" fill="#2f3542" />
         </svg>
       </div>
       <div class="brand-line"></div>
     </div>
-    <h1>Porkys C.A</h1>
-    <p>Pedidos a Casa • Altagracia de Orituco</p>
+    <h1>🎄 Porkys C.A 🎅</h1>
+    <p>✨ Edición Navideña • Pedidos a Casa en Altagracia de Orituco ✨</p>
   </header>
 
   <main class="container">
@@ -783,9 +956,11 @@
 
     <section id="screen-home" class="screen">
       <div class="home-showcase">
+        <span class="xmas-corner-holly left" aria-hidden="true">🎄</span>
+        <span class="xmas-corner-holly right" aria-hidden="true">🎁</span>
         <div class="home-header-stack">
           <span class="home-location-badge">📍 Envíos en Altagracia de Orituco</span>
-          <span id="home-season-banner" class="home-season-banner">🥩 Frescura y Calidad a tu Puerta</span>
+          <span id="home-season-banner" class="home-season-banner">🎅 ¡Feliz Navidad! Todo para tus Hallacas y Cena Navideña 🎄</span>
         </div>
 
         <div class="home-mascot-stage" title="¡Hola! Bienvenido a Porkys C.A">
@@ -833,14 +1008,14 @@
           </svg>
         </div>
 
-        <h2 class="home-title">¡Carnes, charcutería, víveres, bebidas y limpieza a tu puerta!</h2>
-        <p class="home-subtitle">Haz tu pedido rápido desde casa o entra al panel para administrar la tienda.</p>
+        <h2 class="home-title">🎄 ¡Carnes para tus hallacas, pernil, pan de jamón, bebidas y más a tu puerta!</h2>
+        <p class="home-subtitle">Celebra esta Navidad sin hacer colas: arma tu pedido desde casa y recíbelo rápido.</p>
 
         <div class="home-perks-strip">
-          <span class="home-perk-chip">🥩 Cortes frescos</span>
-          <span class="home-perk-chip">🥤 Bebidas y más</span>
+          <span class="home-perk-chip">🥩 Guiso y Pernil</span>
+          <span class="home-perk-chip">🥂 Bebidas Navideñas</span>
           <span class="home-perk-chip">💳 Pago Móvil y Cashea</span>
-          <span class="home-perk-chip">💬 Chat en vivo</span>
+          <span class="home-perk-chip">🎁 Ofertas de Navidad</span>
         </div>
       </div>
 
@@ -1078,6 +1253,14 @@
             <strong id="client-loyalty-msg-title" style="display:block; color:var(--pink-accent); margin-bottom:2px;">🎁 Beneficio Exclusivo de tu Nivel:</strong>
             <span id="client-loyalty-msg-text"></span>
           </div>
+        </div>
+
+        <div class="xmas-hallaca-banner">
+          <div>
+            <strong style="display:block; font-size:0.84rem;">🎄 Especial Navidad en Porkys C.A</strong>
+            <span style="font-size:0.75rem; opacity:0.95;">Carne para guiso, cochino, pollo, pasas, aceitunas, alcaparras y bebidas.</span>
+          </div>
+          <button type="button" class="xmas-hallaca-btn" onclick="filterChristmasEssentials()">🎅 Ver Especial</button>
         </div>
 
         <div id="daily-offers-banner" class="offers-showcase hidden">
@@ -1636,10 +1819,10 @@
           </svg>
         </div>
 
-        <span style="display:inline-block; background:#ffeaa7; color:#2f3542; font-size:0.75rem; font-weight:800; padding:3px 10px; border-radius:20px; letter-spacing:0.5px; margin-bottom:6px;">
-          ✨ ¡QUÉ ALEGRÍA VERTE!
+        <span style="display:inline-block; background:#007a3d; color:#ffffff; border:1px solid #f9ca24; font-size:0.75rem; font-weight:800; padding:3px 10px; border-radius:20px; letter-spacing:0.5px; margin-bottom:6px;">
+          🎄 ¡FELIZ NAVIDAD EN PORKYS C.A! 🎅
         </span>
-        <h3 style="color: var(--pink-accent); font-size: 1.35rem; font-weight: 800; margin-bottom: 4px;">
+        <h3 style="color: #d63031; font-size: 1.35rem; font-weight: 800; margin-bottom: 4px;">
           ¡Bienvenido a Porkys C.A!
         </h3>
         <p id="welcome-user-greeting" style="font-size: 0.95rem; font-weight: 700; color: var(--text-dark); margin-bottom: 6px;">
@@ -1681,11 +1864,11 @@
           </svg>
         </div>
 
-        <span style="display:inline-block; background:#ffeaa7; color:#2f3542; font-size:0.75rem; font-weight:800; padding:3px 10px; border-radius:20px; letter-spacing:0.5px; margin-bottom:6px;">
-          🐷 PORKYS C.A • ALTAGRACIA DE ORITUCO
+        <span style="display:inline-block; background:#007a3d; color:#ffffff; border:1px solid #f9ca24; font-size:0.75rem; font-weight:800; padding:3px 10px; border-radius:20px; letter-spacing:0.5px; margin-bottom:6px;">
+          🎄 ¡FELICES FIESTAS TE DESEA PORKYS C.A! 🎅
         </span>
-        <h3 style="color: var(--pink-accent); font-size: 1.25rem; font-weight: 800; margin-bottom: 6px;">
-          ¡Gracias por preferirnos!
+        <h3 style="color: #d63031; font-size: 1.25rem; font-weight: 800; margin-bottom: 6px;">
+          ¡Gracias por preferirnos esta Navidad!
         </h3>
         <p id="farewell-user-name" style="font-size: 0.9rem; font-weight: 700; color: var(--text-dark); margin-bottom: 4px;">
           ¡Hasta luego!
@@ -5751,6 +5934,75 @@
       setTimeout(function() { URL.revokeObjectURL(url); }, 1500);
       showAlert('Reporte exportado a Excel (CSV).', 'success');
     }
+
+
+    function initChristmasSnowEffect() {
+      var snowLayer = document.getElementById('xmas-snow-layer');
+      if (!snowLayer || snowLayer.dataset.initialized === '1') return;
+      snowLayer.dataset.initialized = '1';
+      var flakes = ['❄', '❅', '✨', '❄'];
+      var totalFlakes = 16;
+      for (var i = 0; i < totalFlakes; i++) {
+        var flake = document.createElement('span');
+        flake.className = 'xmas-snowflake';
+        flake.textContent = flakes[i % flakes.length];
+        flake.style.left = (Math.random() * 98).toFixed(1) + '%';
+        flake.style.fontSize = (11 + Math.floor(Math.random() * 10)) + 'px';
+        flake.style.animationDuration = (7 + Math.random() * 7).toFixed(2) + 's';
+        flake.style.animationDelay = (Math.random() * 5).toFixed(2) + 's';
+        snowLayer.appendChild(flake);
+      }
+    }
+
+    function filterChristmasEssentials() {
+      currentCategoryFilter = 'all';
+      searchQuery = '';
+      var sInput = document.getElementById('search-input');
+      if (sInput) sInput.value = '';
+      updateActiveCategoryButtonsUI();
+      renderCatalog();
+      var keywords = ['hallaca', 'pernil', 'cochino', 'cerdo', 'pulpa', 'pechuga', 'pollo', 'gallina', 'aceituna', 'alcaparra', 'pasa', 'onoto', 'harina', 'jamon', 'jamón', 'queso', 'refresco', 'malta', 'cerveza', 'vino', 'ponche', 'pan'];
+      var container = document.getElementById('product-list');
+      if (!container) return;
+      var matched = [];
+      for (var i = 0; i < catalogProducts.length; i++) {
+        var pName = (catalogProducts[i].name || '').toLowerCase();
+        for (var k = 0; k < keywords.length; k++) {
+          if (pName.indexOf(keywords[k]) !== -1) {
+            matched.push(catalogProducts[i]);
+            break;
+          }
+        }
+      }
+      if (matched.length === 0) {
+        showAlert('Mostrando todo el catálogo disponible para tus compras navideñas 🎄', 'success');
+        return;
+      }
+      var listHtml = '';
+      for (var m = 0; m < matched.length; m++) {
+        var p = matched[m];
+        var unidad = p.unit || 'Gr';
+        var labelBtn = unidad === 'Caja' ? '+ 1/2 Caja' : (unidad === 'Unid' ? '+ 1 Unid' : '+ 200g');
+        var bsPrice = formatBsCurrency((p.price || 0) * exchangeRate);
+        var stockDisp = typeof p.stock === 'number' ? p.stock : 0;
+        var inCart = getCartItemForProduct(p.id);
+        var inCartBadge = inCart ? (' <span class="quick-qty-chip">En carrito: ' + escapeHtml(formatQtyText(inCart.qty, unidad)) + '</span>') : '';
+        listHtml += '<div class="product-item" style="display:flex; justify-content:space-between; align-items:center; background:#fff; border:1.5px solid #f9ca24; padding:8px 10px; border-radius:8px; gap:8px;">' +
+          '<div class="product-info" style="min-width:0; flex:1;">' +
+          '<h4 style="font-size:0.9rem; margin-bottom:2px;">🎄 ' + escapeHtml(p.name) + inCartBadge + '</h4>' +
+          '<div class="product-price" style="font-size:0.8rem; color:var(--text-muted);">$' + (p.price || 0).toFixed(2) + ' / ' + getUnitPriceLabel(unidad) + ' <span style="font-size:0.75rem;">(Bs. ' + bsPrice + ')</span></div>' +
+          '<div style="font-size:0.72rem; margin-top:2px; color:' + (stockDisp > 0 ? '#007a3d' : '#d63031') + '; font-weight:bold;">' + (stockDisp > 0 ? 'Disponible: ' + stockDisp : '❌ Agotado') + '</div>' +
+          '</div>' +
+          (stockDisp > 0
+            ? '<button type="button" class="btn btn-sm btn-primary" style="flex-shrink:0;" onclick="addToCart(\'' + escapeHtml(p.id) + '\')">' + labelBtn + '</button>'
+            : '<button type="button" class="btn btn-sm btn-back" style="flex-shrink:0;" disabled>Agotado</button>') +
+          '</div>';
+      }
+      container.innerHTML = listHtml;
+      showAlert('🎄 Mostrando ingredientes y productos ideales para Navidad (' + matched.length + ')', 'success');
+    }
+
+    initChristmasSnowEffect();
 
     window.addEventListener('firebase-ready', function() { initFirebaseSync(); });
   </script>
